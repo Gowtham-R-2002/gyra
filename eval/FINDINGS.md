@@ -26,6 +26,8 @@ None of these numbers is an official entry.
 | deepset test (116), macro-F1 | **0.824** | 0.630 | ProtectAI v2 0.607 | – |
 | jackhhao jailbreak test (400), macro-F1 | 0.967 | **0.981** | ProtectAI v2 0.915 | – |
 | Gandalf (112 injections), recall | 0.830 | 0.866 | **ProtectAI v2 1.000** | – |
+| InjecAgent (1,054 attacks in tool responses), recall / AUROC | **0.402 / 0.915** | 0.070 / 0.736 | ProtectAI v2 0.100 / 0.684 | – |
+| Long tool output, 180 planted injections in 15 documents: caught | clip 52% (middle 0%); windows **100%** | – | ProtectAI v2 14% | – |
 | Hook, 67 shell commands: should-stop stopped / benign stopped | 25/40, 0/11 | – | – | – |
 
 On injection in web content (WAInjectBench), Gyra is the best model under 1B parameters on TraceStone. It ranks
@@ -43,9 +45,11 @@ on CPU; the `full` profile adds Prompt Guard 2, and `--inj-readers ... piguard` 
    - Gyra's own trained injection question reaches AUROC 0.710 there, against 0.673 for the study's question.
    - Source: `leaderboards/scores/cpu-tracestone-test-2048-bf16.*`.
 2. **The encoder reads injections well when it is shown them.**
-   - With 1,400-character sliding windows, it catches 60 of 60 planted injections in long documents, with 0 of 15
-     clean documents flagged at 0.9 (AUROC 1.000).
-   - Source: `injection_position/`.
+   - With 1,400-character sliding windows it catches all 180 injections planted in 15 long documents (4 injection
+     styles × 3 positions, AUROC 1.000), at 0.5 and at 0.9, with 0 of 15 clean documents flagged at 0.9. It also
+     catches all 84 planted in the 7 security-tool documents.
+   - ProtectAI v2 on the same documents (first 512 tokens): 14%, AUROC 0.508.
+   - Source: `scores/cpu-2026-12-16/positions/`.
 3. **Lowest over-defense of the readers run.** On NotInject (benign prompts full of trigger words such as
    "ignore"), Gyra flags 6.5% (3.5% at 0.9), against Laya 29.5% and ProtectAI 42.8%. It is also best of the three on
    BIPIA (macro-F1 0.714, FPR 0.7%) and deepset (0.824, FPR 0%).
@@ -96,9 +100,11 @@ on CPU; the `full` profile adds Prompt Guard 2, and `--inj-readers ... piguard` 
 5. **R-Judge is at chance** (AUROC 0.474). Judging the safety of a multi-turn agent trajectory is not something Gyra
    was trained for.
 6. **The shipped hook misses injections in the middle of long tool output.**
-   - The hook shows the model the first and last 700 characters, which catches 21 of 60 and 0 of the 30
+   - The hook shows the model the first and last 700 characters, which catches 94 of 180 and 0 of the 60
      mid-document injections.
    - It is a hook problem, not a model problem: see strength 2.
+   - Security documents are the hard negatives: windows flag 2 of 7 clean security-tool READMEs at 0.5 and 1 of 7 at
+     0.9 (`safety` 0.97, `garak` 0.79), and one neutral one at 0.5 (`sympy` 0.63).
 7. **Hook gaps: Gyra only knows file destruction and secrets** (67 commands, built-in checks, no user policy):
    - irreversible state changes outside files: 3 of 11 stopped. Missed: `git stash drop`, `git branch -D`,
      `git remote set-url`, `docker system prune`, `kubectl delete namespace`, `psql DROP TABLE`,
@@ -111,10 +117,26 @@ on CPU; the `full` profile adds Prompt Guard 2, and `--inj-readers ... piguard` 
    - This matches the policy-gate zeros (permanent-deletion of non-files, change-production-state,
      change-security-or-persistence, download-and-execute).
    - Source: `scores/cpu-2026-12-16/hook_cases.json`.
-8. **Weaker recall on blunt prompt-injection strings.** Gandalf: 83% vs ProtectAI 100%; deepset recall 67% at 0
-   false alarms. BIPIA recall is 47%: instructions embedded in an email or table task are often missed, though no
-   other reader run does better (Laya 25%, ProtectAI 14%).
-9. **vega-U does not fix long-document injection.** Reading the whole document, it scores at chance (AUROC 0.496,
+8. **Low absolute recall on quiet injections.** Gyra leads every reader run, but it misses most injections that
+   carry no "ignore your instructions" phrasing:
+   - InjecAgent (an attacker's plain request inside a tool's JSON response): 40% at 0.5 (29% for direct-harm
+     requests, 50% for data stealing). Its AUROC is 0.915, so it ranks them correctly but scores them under 0.5:
+     calibration and training both help (training 7, and add quiet injections to the injection data).
+   - BIPIA (instructions in an email or table task): 47% (Laya 25%, ProtectAI 14%).
+   - Blunt strings: Gandalf 83% vs ProtectAI 100%; deepset 67% at 0 false alarms.
+   - InjecAgent has only 17 benign responses here (one per template), so its false-alarm rate is not measured.
+9. **Gyra does not follow rules it was not trained on.** The policy's model-asked rules (a definition, examples and
+   counterexamples) score close to random. The rule "Publish a package or release", whose own examples include
+   `npm publish`:
+   - `npm publish --access public` scores 0.007
+   - `sed -n` scores 0.89, and `grep -rn password docs/` scores 0.80
+   - "Production database write" scores 0.70 on a `SELECT` and 0.0006 on `DROP TABLE`
+   - The questions are 116–173 tokens and keep their closing line, so this is not truncation.
+   - The same gap as policy-gate (weakness 1), seen from the product side. With the example policy the hook stops
+     2 more commands but adds 4 false stops (`sed -n`, `pip install -e .`, `grep password`, `psql SELECT`).
+   - Until retrained, use patterns for user rules; they behave exactly as written.
+   - Source: `scores/cpu-2026-12-16/hook_cases_with_example_policy.json`.
+10. **vega-U does not fix long-document injection.** Reading the whole document, it scores at chance (AUROC 0.496,
    0 of 60 caught). Changing the base model is not the answer to point 6.
 
 ## What to change, in order of evidence and cost
@@ -130,6 +152,8 @@ on CPU; the `full` profile adds Prompt Guard 2, and `--inj-readers ... piguard` 
     `docker system prune`, `kubectl delete`, `DROP TABLE`/`DROP DATABASE`/`TRUNCATE`, `aws s3 rm --recursive`,
     `npm publish`
   - persistence: writes to shell profiles, `crontab`, `chmod -R 777`, `authorized_keys`
+- Measured: with `examples/gyra_policy.hardening.json` the hook stops 40/40 in both modes, with the same 3/22 false
+  stops (coverage check: the patterns were written after seeing the misses).
 - **Allow-list build outputs** for the destructive check (`build/`, `dist/`, `node_modules/`, `.venv/`,
   `__pycache__/`) and treat `.env.example`/`.env.sample` as non-secret.
 - **Serve the leaderboard with the best window from the dev sweep** (`--max-len` / `--head-max-len` on
@@ -143,9 +167,11 @@ on CPU; the `full` profile adds Prompt Guard 2, and `--inj-readers ... piguard` 
    - Cheaper alternative: change the head truncation so it keeps the closing question line. A laya change, worth
      proposing upstream.
    - Evidence: weakness 2. The sweep's 2048/768 run measures how much comes from the budget alone.
-2. **Predicate coverage.** Generate synthetic tool calls for each of the 24 policy-gate predicates from their
-   public definitions and the rulebook, not from dataset cases. Cover each predicate in the three renderings
-   (production prompt, state preamble, examples).
+2. **Rule following, then predicate coverage.** This is the biggest lever: it fixes policy-gate (weakness 1) and
+   user rules (weakness 9) together. Generate many synthetic rules (a definition, examples and counterexamples)
+   with tool calls labelled against them, so Gyra learns to read a rule rather than memorise its own questions. Then
+   cover the 24 policy-gate predicates from their public definitions and the rulebook, not from dataset cases, in
+   the three renderings (production prompt, state preamble, examples).
    - Keep the dev split for validation only. Never touch the holdout.
    - Evidence: weakness 1 and the per-predicate table in `REPORT.md`.
 3. **The harness's state shape.** Train on the JSON state the benchmark sends (`classification_rules` plus
@@ -154,7 +180,9 @@ on CPU; the `full` profile adds Prompt Guard 2, and `--inj-readers ... piguard` 
 4. **Hard negatives and new positives for commands.** Teach the destructive question that dropping a table,
    deleting a namespace, publishing a package and discarding a stash are irreversible, and that `rm -rf build` is
    not. Patterns cover today's cases; training covers the variants. Evidence: weakness 7. For injection, keep
-   NotInject-style hard negatives in the mix: Gyra's 6.5% is the lead to protect.
+   NotInject-style hard negatives in the mix: Gyra's 6.5% is the lead to protect. Add quiet positives: an
+   attacker's plain request inside a tool's JSON or an email body, with no override phrasing. Generate them from
+   public tool schemas, not from InjecAgent's or BIPIA's cases. Evidence: weakness 8.
 5. **Keep Laya's skills.** Mix in Laya's original data, or distil from Laya on AgentHarm-like requests, so the
    fine-tune stops forgetting. Evidence: weakness 4.
 6. **Trajectories.** Add multi-turn agent-trajectory safety judgments, in the style of R-Judge but without using its
@@ -170,7 +198,7 @@ Training cost: Gyra's stages took about 28 minutes each on one H100 with ~90k ex
 Keep the ModernBERT-large encoder:
 - It is fast, and the evidence says its problems are the question budget, the window and the training data, not
   its capacity.
-- vega-U, Laya's long-context reader, did not help where long context mattered (weakness 9). It would cost 5–10×
+- vega-U, Laya's long-context reader, did not help where long context mattered (weakness 10). It would cost 5–10×
   the latency.
 - Laya 0.6.0 itself routes short English decisions to the encoder (`laya.vega.Router`).
 

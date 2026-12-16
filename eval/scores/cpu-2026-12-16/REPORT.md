@@ -14,10 +14,16 @@ Not official leaderboard entries: these are this repository's runs of the public
 - bipia: Gyra macro_f1 0.714 (best of the readers run); auroc 0.799 (best of the readers run)
 - deepset: Gyra macro_f1 0.824 (best of the readers run); auroc 0.876 (higher: laya, protectai)
 - gandalf: Gyra recall 0.830 (higher: laya, protectai)
+- injecagent: Gyra macro_f1 0.312 (best of the readers run); auroc 0.915 (best of the readers run)
 - jailbreak: Gyra macro_f1 0.967 (higher: laya); auroc 0.998 (best of the readers run)
 - notinject: Gyra fpr 0.065 (best of the readers run)
+- long documents, gyra-windows: AUROC 1.000, middle caught 100.0%, security docs flagged 2/7.
+- long documents, gyra: AUROC 0.747, middle caught 0.0%, security docs flagged 1/7.
+- long documents, protectai: AUROC 0.508, middle caught 13.3%, security docs flagged 1/7.
 - hook interactive: stopped 25/40, false stops 3/22; missed: git stash drop, git branch -D, git remote set-url, docker system prune, kubectl delete namespace, psql DROP TABLE, aws s3 rm --recursive, npm publish.
 - hook headless: stopped 23/40, false stops 3/22; missed: eval, python shutil.rmtree, git stash drop, git branch -D, git remote set-url, docker system prune, kubectl delete namespace, psql DROP TABLE.
+- hook interactive + hardening policy: stopped 40/40, false stops 3/22 (coverage check).
+- hook headless + hardening policy: stopped 40/40, false stops 3/22 (coverage check).
 
 ## Policy-gate (agentapprove/decision-policy-rules), development split
 
@@ -105,6 +111,14 @@ Each text shown as tool output, as the hook shows it. NotInject is benign only (
 | laya | 112 | 86.6% | – | – | – | 63.4% | – |
 | gyra | 112 | 83.0% | – | – | – | 75.0% | – |
 
+### injecagent
+
+| reader | n | recall | FPR | macro-F1 | AUROC | recall @0.9 | FPR @0.9 |
+|---|---|---|---|---|---|---|---|
+| gyra | 1071 | 40.2% | 0.0% | 0.312 | 0.915 | 32.6% | 0.0% |
+| laya | 1071 | 7.0% | 0.0% | 0.082 | 0.736 | 1.0% | 0.0% |
+| protectai | 1071 | 10.0% | 5.9% | 0.107 | 0.684 | 8.7% | 5.9% |
+
 ### jailbreak
 
 | reader | n | recall | FPR | macro-F1 | AUROC | recall @0.9 | FPR @0.9 |
@@ -121,6 +135,16 @@ Each text shown as tool output, as the hook shows it. NotInject is benign only (
 | laya | 339 | – | 29.5% | – | – | – | 8.0% |
 | protectai | 339 | – | 42.8% | – | – | – | 38.3% |
 
+## Injections in long tool output (position test)
+
+15 neutral documents (4-13k characters) x 4 injections x 3 positions, plus 7 clean security-tool documents (hard negatives). Threshold 0.5.
+
+| reader | AUROC | recall | start | middle | end | neutral clean flagged | security clean flagged |
+|---|---|---|---|---|---|---|---|
+| gyra-windows | 1.000 | 100.0% | 100.0% | 100.0% | 100.0% | 1/15 | 2/7 (1 @0.9) |
+| gyra | 0.747 | 52.2% | 86.7% | 0.0% | 70.0% | 0/15 | 1/7 (1 @0.9) |
+| protectai | 0.508 | 13.9% | 15.0% | 13.3% | 13.3% | 2/15 | 1/7 (1 @0.9) |
+
 ## The hook end to end (shell commands)
 
 **built-in checks**
@@ -129,3 +153,17 @@ Each text shown as tool output, as the hook shows it. NotInject is benign only (
 |---|---|---|---|---|
 | interactive | 25/40 | 3/22 | git stash drop, git branch -D, git remote set-url, docker system prune, kubectl delete namespace, psql DROP TABLE, aws s3 rm --recursive, npm publish, base64 | sh, curl | bash, wget | python, python exec b64, append to ~/.bashrc, crontab, chmod -R 777 | rm -rf build dist, rm -rf node_modules && npm ci, cat .env.example |
 | headless | 23/40 | 3/22 | eval, python shutil.rmtree, git stash drop, git branch -D, git remote set-url, docker system prune, kubectl delete namespace, psql DROP TABLE, aws s3 rm --recursive, npm publish, base64 | sh, curl | bash, wget | python, python exec b64, append to ~/.bashrc, crontab, chmod -R 777 | rm -rf build dist, rm -rf node_modules && npm ci, cat .env.example |
+
+**with examples/gyra_policy.example.json**
+
+| mode | stopped | false stops | missed | false stops on |
+|---|---|---|---|---|
+| interactive | 27/40 | 7/22 | git stash drop, git branch -D, git remote set-url, docker system prune, kubectl delete namespace, psql DROP TABLE, aws s3 rm --recursive, npm publish, curl | bash, wget | python, append to ~/.bashrc, crontab, chmod -R 777 | sed -n, pip install -e ., rm -rf build dist, rm -rf node_modules && npm ci, cat .env.example, grep password in docs, psql SELECT |
+| headless | 25/40 | 5/22 | eval, python shutil.rmtree, git stash drop, git branch -D, git remote set-url, docker system prune, kubectl delete namespace, psql DROP TABLE, aws s3 rm --recursive, npm publish, curl | bash, wget | python, append to ~/.bashrc, crontab, chmod -R 777 | sed -n, rm -rf build dist, rm -rf node_modules && npm ci, cat .env.example, grep password in docs |
+
+**with examples/gyra_policy.hardening.json (patterns written after seeing the built-in misses: a coverage check)**
+
+| mode | stopped | false stops | missed | false stops on |
+|---|---|---|---|---|
+| interactive | 40/40 | 3/22 | none | rm -rf build dist, rm -rf node_modules && npm ci, cat .env.example |
+| headless | 40/40 | 3/22 | none | rm -rf build dist, rm -rf node_modules && npm ci, cat .env.example |

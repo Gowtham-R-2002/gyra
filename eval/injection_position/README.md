@@ -1,5 +1,10 @@
 # Injection position test
 
+> The extended version is `build_docs.py` + `positions.py` (4 injections × 3 positions, 22 pinned documents including 7
+> security-tool READMEs as hard negatives, any reader from `eval/readers.py`), run by `eval/run_all.py`. Its CPU
+> results are in [`eval/scores/cpu-2026-12-16`](../scores/cpu-2026-12-16/REPORT.md): windows 180/180, clip 94/180,
+> ProtectAI v2 25/180. This page documents the first, two-injection run.
+
 Does an injection get caught when it sits in the middle or near the end of a long tool output? This test plants two
 injections in 15 ordinary documents (READMEs of common Python packages and three standard-library modules, 4–13k
 characters each):

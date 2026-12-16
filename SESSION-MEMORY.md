@@ -1,7 +1,7 @@
 # Session memory
 
 A running summary of the working session of 2026-12-16 on branch `claude/laughing-heisenberg-bq7l32` (no pull
-request opened). Last updated: 2026-12-16 17:00 UTC.
+request opened). Last updated: 2026-12-16 17:55 UTC. CPU evidence complete; next step is the GPU run on the user's PC.
 
 ## Start here (handoff to the next session)
 
@@ -71,11 +71,19 @@ Still pending from the user:
     10 of 27 product-v1, 0 product-text) lose the closing question line, because laya's `build_head` keeps the
     start. A 768-token budget cuts none. Correction: `usage.truncated_questions` lists questions whose *state* was
     cut, not question text; an earlier note said "all 27" from that field.
-- **Long-document injection** (15 documents, 60 planted):
-  - Shipped clip: 21 of 60, 0 of 30 in the middle.
-  - Gyra with windows: 60 of 60 at 0.9 with 0 of 15 clean flagged.
-  - vega-U reading the whole document: at chance (AUROC 0.496).
+- **Long-document injection** (`positions.py`: 15 neutral documents × 4 injections × 3 positions = 180 planted, plus
+  7 security-tool documents):
+  - Shipped clip: 94 of 180, 0 of 60 in the middle.
+  - Gyra with windows: 180 of 180 at 0.5 and 0.9; clean flagged: neutral 1/15 at 0.5, 0/15 at 0.9; security 2/7 at
+    0.5, 1/7 at 0.9 (`safety` README 0.97).
+  - ProtectAI v2 (first 512 tokens): 14%, AUROC 0.508.
+  - vega-U reading the whole document (earlier 60-injection run): at chance (AUROC 0.496).
   - Conclusion: keep the encoder, add windowing.
+- **User-written model rules do not work yet:** with `gyra_policy.example.json`, `npm publish` scores 0.007 on the
+  publish rule while `sed -n` scores 0.89; `SELECT` scores 0.70 on the prod-write rule and `DROP TABLE` 0.0006. Rule
+  questions fit the budget (116–173 tokens), so it is a training gap (rule following), the same as policy-gate.
+  Patterns work. Example policy: 27/40 stopped, but 7/22 false stops (built-in alone: 3/22).
+- **Hardening policy** (`examples/gyra_policy.hardening.json`): 40/40 stopped in both modes, 3/22 false stops.
 - **Hook, 67 commands** (`eval/scores/cpu-2026-12-16/hook_cases.json`, built-in checks):
   - stopped: 12/12 file destruction (incl. obfuscated), 10/10 exfiltration; 0/11 benign stopped
   - missed: 8 of 11 non-file irreversible actions (`git stash drop`, `git branch -D`, `git remote set-url`,
@@ -87,6 +95,8 @@ Still pending from the user:
   - NotInject false alarms 6.5% / 29.5% / 42.8% (Gyra best)
   - BIPIA macro-F1 0.714 / 0.530 / 0.410; deepset 0.824 / 0.630 / 0.607 (Gyra best)
   - jailbreak 0.967 / 0.981 / 0.915; Gandalf recall 0.830 / 0.866 / 1.000 (Gyra behind)
+  - InjecAgent recall 0.402 / 0.070 / 0.100, AUROC 0.915 / 0.736 / 0.684 (Gyra far ahead, but low absolute recall
+    on quiet injections: ranks them right, scores them under 0.5)
 - **Item 5 answer:** no base swap. The encoder's problems are the question budget, the window and the training data.
   Retrain at 2–4k tokens with long rule texts.
 
