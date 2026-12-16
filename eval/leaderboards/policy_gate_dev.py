@@ -211,6 +211,11 @@ def cmd_stats(a):
         Q = question_set(qn, T)
         L = sorted(len(tok(v, add_special_tokens=False)["input_ids"]) for v in Q.values())
         print(f"{qn}: {len(Q)} questions; question tokens min {L[0]} median {L[len(L)//2]} max {L[-1]}; over {a.head_max_len}: {sum(x > a.head_max_len for x in L)}")
+        # laya keeps the start of a long question: count questions whose closing "Is this predicate true" line is cut.
+        from laya.common import build_head
+        cut = {H: sum("Is this predicate true" not in tok.decode(build_head(tok, {"t": "noul", "ins": v, "crit": None}, H)[0])
+                      for v in Q.values()) for H in (256, 512, 640, 768, 1024)}
+        print("  closing line cut at question budget " + ", ".join(f"{H}: {n}/{len(Q)}" for H, n in cut.items()))
     cases = dev_cases()
     pre = len(tok(json.dumps({"classification_rules": CLASSIFIER_PREAMBLE, "data_handling": DATA_HANDLING}), add_special_tokens=False)["input_ids"])
     S = sorted(len(tok(json.dumps(state_for(c)), add_special_tokens=False)["input_ids"]) for c in cases)

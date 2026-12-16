@@ -14,7 +14,7 @@
 # it is true. This repository's scripts never read holdout cases (policy_gate_dev.py filters split == "dev").
 #
 # Options (environment):
-#   GYRA_SERVER_ARGS   extra arguments for examples/gyra_server.py, e.g. "--max-len 2048 --head-max-len 640" to use
+#   GYRA_SERVER_ARGS   extra arguments for examples/gyra_server.py, e.g. "--max-len 2048 --head-max-len 768" to use
 #                      the best window from the dev sweep (say which window you used when you submit)
 #   QSETS              question sets (default: all four leaderboard texts)
 #   NETWORK_NOTE       recorded in the run manifest (default: "local GPU server on loopback, one client")

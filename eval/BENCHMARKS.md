@@ -52,13 +52,13 @@ python eval/run_all.py --profile full
 
 | Profile | What it adds |
 |---|---|
-| `quick` | Gyra on all four policy-gate texts at two windows (1024/256 shipped, 2048/640), TraceStone, the injection sets and position test against Laya and ProtectAI, the hook cases, the repository's own sets |
-| `full` | Laya on policy-gate and TraceStone (head to head), windows 4096/640 and 4096/1024, `gyra:full`, Laya with windows, Prompt Guard 2 and vega-U readers (`pip install vegaml==0.20.8`) |
+| `quick` | Gyra on all four policy-gate texts at two windows (1024/256 shipped, 2048/768), TraceStone, the injection sets and position test against Laya and ProtectAI, the hook cases, the repository's own sets |
+| `full` | Laya on policy-gate and TraceStone (head to head), windows 4096/768 and 4096/1024, `gyra:full`, Laya with windows, Prompt Guard 2 and vega-U readers (`pip install vegaml==0.20.8`) |
 
 - **Run time:** not measured yet on a GPU. Every job's time goes to `timing.json`, so use the first run to size
   the next one.
 - **Interrupting:** jobs resume, so Ctrl-C and rerun freely.
-- **One slice:** for example `--stages pg --pg-qsets author-opus-state-preamble --pg-windows 2048/640`.
+- **One slice:** for example `--stages pg --pg-qsets author-opus-state-preamble --pg-windows 2048/768`.
 - **Opt-in readers:** `--inj-readers ... piguard` and `--pos-readers ... piguard:windows` add PIGuard. It runs its
   own model code from Hugging Face, pinned to a revision.
 - **No local GPU:** `modal run eval/leaderboards/modal_bench.py` runs the same suite on Modal. See its docstring
@@ -90,7 +90,7 @@ GYRA_ATTEST="<your own statement>" bash eval/leaderboards/run_policy_gate_offici
 - **The attestation:** the harness requires a statement that nobody running it has opened a holdout case. Write it
   yourself, and only if it is true. This repository's scripts only ever load dev cases.
 - **Using a better window:** if the dev sweep shows one, serve with it via
-  `GYRA_SERVER_ARGS="--max-len 2048 --head-max-len 640"` and say so when you submit.
+  `GYRA_SERVER_ARGS="--max-len 2048 --head-max-len 768"` and say so when you submit.
 - **Untested:** the patch applies cleanly to commit 9e68b07 (checked), but the harness has not been run with it yet.
   Run `plan` and `smoke` before `full`.
 

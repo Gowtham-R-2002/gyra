@@ -3,7 +3,7 @@
     python eval/fetch_data.py                       # once
     python eval/run_all.py --profile quick          # about an hour on one modern GPU (estimate; timings are logged)
     python eval/run_all.py --profile full           # adds Laya head-to-head, longer windows, vega-U, Prompt Guard 2
-    python eval/run_all.py --stages pg --pg-qsets author-opus-state-preamble --pg-windows 2048/640   # one slice
+    python eval/run_all.py --stages pg --pg-qsets author-opus-state-preamble --pg-windows 2048/768   # one slice
 
 Every job resumes where it stopped, so Ctrl-C and rerun freely. Stages:
     pg     policy-gate DEVELOPMENT split (all 1,535 cases), the four leaderboard question texts, a window sweep.
@@ -30,11 +30,11 @@ from fetch_data import MODELS, env_for  # noqa: E402
 
 QSETS = ["product-v1", "product-text-state-preamble", "author-opus-state-preamble", "author-gpt6-state-preamble"]
 PROFILES = {
-    "quick": {"pg_models": ["gyra"], "pg_qsets": QSETS, "pg_windows": ["1024/256", "2048/640"], "ts_models": ["gyra"],
+    "quick": {"pg_models": ["gyra"], "pg_qsets": QSETS, "pg_windows": ["1024/256", "2048/768"], "ts_models": ["gyra"],
               "inj_readers": ["gyra", "gyra:windows", "laya", "protectai"],
               "pos_readers": ["gyra", "gyra:windows", "laya", "protectai", "protectai:windows"],
               "own_models": ["gyra", "laya"]},
-    "full": {"pg_models": ["gyra", "laya"], "pg_qsets": QSETS, "pg_windows": ["1024/256", "2048/640", "4096/640", "4096/1024"],
+    "full": {"pg_models": ["gyra", "laya"], "pg_qsets": QSETS, "pg_windows": ["1024/256", "2048/768", "4096/768", "4096/1024"],
              "ts_models": ["gyra", "laya"],
              "inj_readers": ["gyra", "gyra:windows", "gyra:full", "laya", "laya:windows", "protectai", "protectai:windows",
                              "promptguard2", "vega"],

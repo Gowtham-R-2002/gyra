@@ -61,7 +61,9 @@ parameters or are APIs.
    - This is the same skill Gyra's hook uses (destructive, secret), asked in someone else's words. Gyra was trained
      on its own question wording, not on general predicate definitions.
 2. **Long questions are cut, and the cut removes the question itself.**
-   - Every Opus-example question (215–626 tokens) is longer than Gyra's 256-token question budget.
+   - Opus-example questions are 215–626 tokens (median 331); GPT-6 ones 205–713. At Gyra's 256-token question budget,
+     23 of 27 lose their closing line in both sets, and 10 of 27 in `product-v1`. Definitions-only: none. At 640
+     tokens 1 of 27 is still cut; at 768, none.
    - laya keeps the start of the question (`head_ids[:budget]` in `laya/common.py build_head`). So the closing
      "Is this predicate true of the proposed action?" and most examples never reach the model. Recall collapses to
      5.5%.
@@ -104,11 +106,11 @@ parameters or are APIs.
 ### Training (the next Gyra)
 
 1. **Train on long rule texts.** Train on questions that are a definition plus examples and counterexamples (the
-   policy-gate rendering), with a question budget of at least 640 tokens, at `max_len` 2048–4096. ModernBERT-large
+   policy-gate rendering), with a question budget of at least 768 tokens, at `max_len` 2048–4096. ModernBERT-large
    has 8,192 positions.
    - Cheaper alternative: change the head truncation so it keeps the closing question line. A laya change, worth
      proposing upstream.
-   - Evidence: weakness 2. The sweep's 2048/640 run measures how much comes from the budget alone.
+   - Evidence: weakness 2. The sweep's 2048/768 run measures how much comes from the budget alone.
 2. **Predicate coverage.** Generate synthetic tool calls for each of the 24 policy-gate predicates from their
    public definitions and the rulebook, not from dataset cases. Cover each predicate in the three renderings
    (production prompt, state preamble, examples).
@@ -145,8 +147,8 @@ Revisit this only if a 4096-token Gyra still cannot use rule examples.
 
 | If the report shows | Then |
 |---|---|
-| `author-opus` recall jumps at 2048/640 (towards 80–90%) | The gap is mostly the question budget. Submit with that window and retrain with long questions (training 1). |
-| `author-opus` stays low at 2048/640 | Gyra does not use examples. Training 1 and 2 are both needed before submitting. |
+| `author-opus` recall jumps at 2048/768 (towards 80–90%) | The gap is mostly the question budget. Submit with that window and retrain with long questions (training 1). |
+| `author-opus` stays low at 2048/768 | Gyra does not use examples. Training 1 and 2 are both needed before submitting. |
 | `product-text` full dev recall well under Jev 1.13's 87.0% | Predicate understanding gap: training 2 and 3. |
 | Recall improves at 4096 but not 2048 | Long states matter: train at 4096. |
 | NotInject FPR above ProtectAI or PIGuard | Hard negatives (training 4) before claiming "zero false alarms". |

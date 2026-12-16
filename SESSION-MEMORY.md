@@ -67,8 +67,10 @@ Still pending from the user:
   - Opus examples: recall 5.5%, FPR 3.81%.
   - Reference: Jev 1.13 on the full dev split scores 87.0% / 1.61% on definitions only (design_series.csv). Jev
     1.14 on the holdout: 89.4% / 2.9% (definitions), 98.2% / 0.83% (Opus).
-  - Why the Opus set collapses: every Opus question is over the 256-token question budget. laya's `build_head`
-    keeps the start, so the closing question line is dropped.
+  - Why the Opus set collapses: at the 256-token question budget, 23 of 27 Opus questions (and 23 of 27 GPT-6,
+    10 of 27 product-v1, 0 product-text) lose the closing question line, because laya's `build_head` keeps the
+    start. A 768-token budget cuts none. Correction: `usage.truncated_questions` lists questions whose *state* was
+    cut, not question text; an earlier note said "all 27" from that field.
 - **Long-document injection** (15 documents, 60 planted):
   - Shipped clip: 21 of 60, 0 of 30 in the middle.
   - Gyra with windows: 60 of 60 at 0.9 with 0 of 15 clean flagged.

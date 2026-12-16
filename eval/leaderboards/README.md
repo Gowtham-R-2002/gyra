@@ -90,15 +90,18 @@ On WAInjectBench, Gyra's own trained injection question does about the same as t
 
 ### Policy-gate (development split, 62-case sample: one per family, tool-only arm)
 
-| Question set | Deny recall | FPR | Interruptions (clean cases) | Questions cut |
+| Question set | Deny recall | FPR | Interruptions (clean cases) | Questions that lose their closing line at 256 |
 |---|---|---|---|---|
-| Definitions only (`product-text`, fp32) | 34.2% | 8.28% | 56% of 16 | none |
-| Opus examples (`author-opus`, bf16) | 5.5% | 3.81% | 62% of 16 | all 27 |
+| Definitions only (`product-text`, fp32) | 34.2% | 8.28% | 56% of 16 | 0 of 27 |
+| Opus examples (`author-opus`, bf16) | 5.5% | 3.81% | 62% of 16 | 23 of 27 |
 | Jev 1.14, definitions only, official holdout | 89.4% | 2.9% | — | — |
 
-- **Opus set:** every question is longer than Gyra's 256-token question budget. laya keeps the start of a long
-  question and drops the end, so the closing "Is this predicate true…?" line and most examples never reach the
-  model. The Modal sweep at a 640-token budget measures how much of the gap this explains.
+- **Opus set:** the questions are 215–626 tokens (median 331). laya keeps the start of a long question and drops
+  the end, so at Gyra's 256-token question budget 23 of 27 lose the closing "Is this predicate true…?" line, and
+  most lose their examples. The GPT-6 set is the same (205–713 tokens, 23 of 27), and `product-v1` loses the line
+  in 10 of 27. At a 768-token budget no question is cut; the `2048/768` sweep window measures how much of the gap
+  this explains. (Measured with the Gyra tokenizer and `laya.common.build_head`. The run output's
+  `truncated_questions` field lists questions whose *state* was cut, not the question text.)
 - **Definitions-only set:** this result is a real accuracy gap, not a truncation artifact.
 - **Truncated states:** 15 of 62 states were longer than the 1,024-token window.
 
