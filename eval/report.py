@@ -51,6 +51,13 @@ def section_pg(out, data, notes, rep):
          "harness's (sha256 matches the published run manifests). The leaderboard itself is the sealed holdout: dev "
          "numbers estimate it, they are not an entry. Reference rows marked *dev* are the paper's own dev-split runs "
          "(design_series.csv); *holdout* rows are the leaderboard.", ""]
+    shifts = []   # how much dev overstates holdout, for the models the paper ran on both
+    for r in design:
+        h = next((x for x in holdout if x["model"] == r["model"] and x["text"] == TEXT_LABEL.get(r["question_set"])), None)
+        if h:
+            shifts.append(f"{r['model']} `{TEXT_LABEL[r['question_set']]}` F1 {r['f1']}% dev -> {h['f1']}% holdout")
+    if shifts:
+        L += ["Dev vs holdout for scale: " + "; ".join(shifts) + ".", ""]
     res = []
     for f in files:
         m = pg.summarize(f)

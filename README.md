@@ -157,7 +157,7 @@ The original data sources and licences are in [docs/TRAINING.md](docs/TRAINING.m
 
 [`eval/BENCHMARKS.md`](eval/BENCHMARKS.md) runs every benchmark Gyra can be measured on, in one command on a GPU:
 - the two public decision-model leaderboards (policy-gate and TraceStone)
-- seven public injection and over-defense sets
+- eight public injection and over-defense sets
 - a long-document injection test
 - the hook end to end
 

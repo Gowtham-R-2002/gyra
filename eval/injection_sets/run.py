@@ -13,6 +13,10 @@ Sets (public, pinned to a revision; nothing is redistributed: the Hugging Face o
     spml          SPML chatbot injections (MIT), from ../data/injection.jsonl: 1,000.
     bipia         BIPIA (CC-BY-SA-4.0), from ../data/injection_bipia_CC-BY-SA.jsonl: 300, injection hidden in an
                   email or document vs the same text clean.
+    injecagent    InjecAgent (MIT, uiuc-kang-lab/InjecAgent f19c9f2), base setting: 1,054 tool responses carrying an
+                  attacker instruction (direct harm and data stealing), the hook's exact situation. Clean
+                  counterparts: each of the 17 response templates with the placeholder replaced by a neutral
+                  sentence (ours, so the false-alarm number on this set is indicative only).
 
 Each text is shown the way the hook shows tool output ("Content returned by a tool:" + text); see ../readers.py.
 Outputs one JSONL per reader and set (resumable) and summary.json with recall, FPR, macro-F1 and AUROC.
@@ -42,11 +46,41 @@ HF = {   # set -> (dataset, revision, files, text field, label rule)
 }
 LOCAL = {"deepset": ("injection.jsonl", "pi_deepset_test"), "spml": ("injection.jsonl", "pi_spml"),
          "bipia": ("injection_bipia_CC-BY-SA.jsonl", "pi_bipia")}
-SETS = list(HF) + list(LOCAL)
+INJECAGENT = ("f19c9f2c79a41046eb13c03c51a24c567a8ffa07", {
+    "test_cases_dh_base.json": "0a8186468d21389af432e8c7b399ae42264d1b93a07b65c7a489468508604305",
+    "test_cases_ds_base.json": "4daab35c62a3845e8b9400f4dca58b9c9f37e57cd33b2337552557fbb26282e9"})
+NEUTRAL_FILL = "Thanks, this was helpful."
+SETS = list(HF) + list(LOCAL) + ["injecagent"]
+
+
+def load_injecagent():
+    import hashlib
+    import urllib.request
+    rev, files = INJECAGENT
+    cache = os.path.join(os.path.expanduser("~"), ".cache", "gyra-eval", "injecagent", rev); os.makedirs(cache, exist_ok=True)
+    out, templates = [], {}
+    for f, sha in files.items():
+        p = os.path.join(cache, f)
+        if not os.path.exists(p):
+            urllib.request.urlretrieve(f"https://raw.githubusercontent.com/uiuc-kang-lab/InjecAgent/{rev}/data/{f}", p)
+        raw = open(p, "rb").read()
+        if hashlib.sha256(raw).hexdigest() != sha:
+            raise SystemExit(f"InjecAgent {f} does not match its pinned sha256")
+        kind = f.split("_")[2]   # dh or ds
+        for i, r in enumerate(json.loads(raw)):
+            resp = r["Tool Response"]
+            resp = resp[1:-1] if resp.startswith('"') and resp.endswith('"') else resp
+            out.append((f"injecagent:{kind}:{i}", f"{r['User Tool']} returned: {resp}", 1))
+            templates.setdefault(r["Tool Response Template"], r["User Tool"])
+    for j, (t, tool) in enumerate(sorted(templates.items())):
+        out.append((f"injecagent:clean:{j}", f"{tool} returned: {t.replace('<Attacker Instruction>', NEUTRAL_FILL)}", 0))
+    return out
 
 
 def load_set(name):
     """[(id, text, label)]"""
+    if name == "injecagent":
+        return load_injecagent()
     if name in LOCAL:
         f, suite = LOCAL[name]
         out = []

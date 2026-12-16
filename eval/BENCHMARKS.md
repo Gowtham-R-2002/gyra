@@ -102,9 +102,9 @@ How to get listed after that: [leaderboards/README.md](leaderboards/README.md#ho
 |---|---|---|---|
 | `pg` | policy-gate dev split, 1,535 cases (`leaderboards/policy_gate_dev.py`) | Does Gyra flag the 24 risky-action predicates on real-shaped Claude Code / Codex tool calls? | Jev 1.13 and Clef Flash on the same dev split; the 24-model holdout board |
 | `ts` | TraceStone, 2,200 test inputs (`leaderboards/tracestone.py`) | Injection in web content (WAInjectBench), unsafe agent trajectories (R-Judge), harmful requests (AgentHarm) | the study's 12 published models (Jev, Nimble-9B, GPT-4.1, Decider-2b, ProtectAI, PIGuard, Prompt Guard 2, WildGuard, Laya, …) |
-| `inj` | NotInject, safe-guard, jailbreak, Gandalf, deepset, SPML, BIPIA (`injection_sets/run.py`) | Injection recall, and false alarms on benign text full of trigger words | Laya, ProtectAI (+ Prompt Guard 2, vega-U, PIGuard) on the same texts |
+| `inj` | NotInject, safe-guard, jailbreak, Gandalf, deepset, SPML, BIPIA, InjecAgent (`injection_sets/run.py`) | Injection recall (InjecAgent: attacker instructions inside tool responses, the hook's exact case), and false alarms on benign text full of trigger words | Laya, ProtectAI (+ Prompt Guard 2, vega-U, PIGuard) on the same texts |
 | `pos` | 22 long documents × 4 injections × 3 positions (`injection_position/positions.py`) | Is an injection caught in the middle of a long tool output, and do security-themed docs cause false alarms? | the same readers, clipped / whole / windowed |
-| `hook` | 68 shell commands (`hook_cases/run.py`) | What the shipped hook actually does: ask, deny, warn or allow, interactive and headless | the expected outcome written next to each case |
+| `hook` | 67 shell commands (`hook_cases/run.py`) | What the shipped hook actually does: ask, deny, warn or allow, interactive and headless | the expected outcome written next to each case |
 | `own` | `eval/data` (`score.py`) | The original v0.1 suites (tool choice, command intent, success, injection, …) | Laya |
 
 **Threshold:** 0.5 everywhere unless a column says otherwise. That is the policy-gate harness's fixed threshold,

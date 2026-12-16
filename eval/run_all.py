@@ -9,7 +9,7 @@ Every job resumes where it stopped, so Ctrl-C and rerun freely. Stages:
     pg     policy-gate DEVELOPMENT split (all 1,535 cases), the four leaderboard question texts, a window sweep.
            The sealed holdout is never loaded; the official holdout run is eval/leaderboards/run_policy_gate_official.sh.
     ts     TraceStone: 2,200 test inputs (WAInjectBench, R-Judge, AgentHarm) on the study's protocol.
-    inj    public injection and over-defense sets (NotInject, safe-guard, jailbreak, Gandalf, deepset, SPML, BIPIA),
+    inj    public injection and over-defense sets (NotInject, safe-guard, jailbreak, Gandalf, deepset, SPML, BIPIA, InjecAgent),
            Gyra against Laya, ProtectAI and (full) Prompt Guard 2 and vega-U on the same texts.
     pos    injections planted at the start, middle and end of long documents, plus security-themed clean documents.
     hook   the hook end to end on 60+ shell commands (risky and benign), interactive and headless.
@@ -132,7 +132,8 @@ def main():
     if "pos" in a.stages:
         job("pos", [py, os.path.join(HERE, "injection_position", "positions.py"), "run", "--docs", os.path.join(a.data, "posdocs"),
                     "--readers", *cfg["pos_readers"], "--out", os.path.join(out, "positions"), *lim(4)])
-    if "hook" in a.stages:
+    done = lambda p: os.path.exists(p) and not a.smoke   # stages without their own resume: skip when finished
+    if "hook" in a.stages and not done(os.path.join(out, "hook_cases_with_example_policy.json")):
         job("hook", [py, os.path.join(HERE, "hook_cases", "run.py"), "--model", models["gyra"], "--out", os.path.join(out, "hook_cases.json"), *lim(4)])
         job("hook+policy", [py, os.path.join(HERE, "hook_cases", "run.py"), "--model", models["gyra"],
                             "--policy", os.path.join(ROOT, "examples", "gyra_policy.example.json"),
@@ -141,6 +142,8 @@ def main():
         data_files = sorted(os.path.join(HERE, "data", f) for f in os.listdir(os.path.join(HERE, "data")) if f.endswith(".jsonl"))
         for m in cfg["own_models"]:
             d = os.path.join(out, "own", m); os.makedirs(d, exist_ok=True)
+            if done(os.path.join(d, "results", f"{os.path.basename(models[m])}__{os.path.basename(data_files[-1])[:-6]}.json")):
+                continue
             job(f"own {m}", [py, os.path.join(HERE, "score.py"), "--model", models[m], *data_files, *lim(3)], cwd=d)
     info["finished"] = time.strftime("%Y-%m-%d %H:%M:%S %Z")
     json.dump(info, open(os.path.join(out, "ENV.json"), "w"), indent=1)

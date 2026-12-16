@@ -132,9 +132,9 @@ Still pending from the user:
   - `run_all.py`: profiles quick and full, a smoke mode, resumable jobs, timings.
   - `report.py`: REPORT.md against the published boards.
   - `readers.py`: Gyra and Laya (clip, full, windows), vega-U, ProtectAI, Prompt Guard 2, PIGuard.
-  - `injection_sets/`: NotInject, safe-guard, jailbreak, Gandalf, deepset, SPML, BIPIA.
+  - `injection_sets/`: NotInject, safe-guard, jailbreak, Gandalf, deepset, SPML, BIPIA, InjecAgent.
   - `injection_position/`: 22 pinned documents × 4 injections × 3 positions.
-  - `hook_cases/`: 68 commands end to end.
+  - `hook_cases/`: 67 commands end to end.
   - `leaderboards/`:
     - the policy-gate dev reimplementation (all four texts)
     - TraceStone with board ranking

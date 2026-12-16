@@ -37,7 +37,7 @@ parameters or are APIs.
    - Source: `injection_position/`.
 3. **Few false stops on ordinary work.**
    - In the hook test, 0 of the benign commands were asked or denied.
-   - In headless mode, every exfiltration variant was denied. This was the earlier 41-command run; the 68-command
+   - In headless mode, every exfiltration variant was denied. This was the earlier 36-command run; the 67-command
      run is in the GPU suite.
 4. **Better than its parent where it was trained.** R-Judge and WAInject both improved over Laya.
 5. **Cheap.** TraceStone took 0.27 s per input on 4 CPU cores in bf16; GPU latency comes from the suite. Every

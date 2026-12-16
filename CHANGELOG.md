@@ -16,8 +16,8 @@
 - `eval/leaderboards/`: Gyra on the policy-gate benchmark (development split) and TraceStone, and a provider patch for
   the policy-gate harness
 - Benchmark suite: `eval/run_all.py` runs, in one resumable command on a GPU, the policy-gate dev split (all four
-  leaderboard texts, a window sweep), TraceStone, seven public injection and over-defense sets, a long-document
-  position test and 68 hook cases. It writes a report that places Gyra against each benchmark's published numbers.
+  leaderboard texts, a window sweep), TraceStone, eight public injection and over-defense sets, a long-document
+  position test and 67 hook cases. It writes a report that places Gyra against each benchmark's published numbers.
   Laya, ProtectAI, Prompt Guard 2, PIGuard and vega-U run on the same inputs. `eval/fetch_data.py` pins every input,
   and `eval/leaderboards/modal_bench.py` runs the same suite on Modal (`eval/BENCHMARKS.md`, `eval/FINDINGS.md`)
 - `eval/leaderboards/run_policy_gate_official.sh`: the policy-gate benchmark's own harness with a `gyra-local` provider
