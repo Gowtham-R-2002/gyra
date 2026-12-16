@@ -18,6 +18,10 @@ pip install "laya==0.6.0" torch transformers huggingface_hub pyarrow
 hf auth login
 ```
 
+Check that PyTorch sees the GPU: `python -c "import torch; print(torch.cuda.is_available())"` must print `True`.
+On Windows, plain `pip install torch` gives a CPU-only build; install the CUDA build from pytorch.org instead (or work
+in WSL2). `run_all.py` stops on a machine without CUDA unless you pass `--allow-cpu`.
+
 Logging in to Hugging Face avoids the anonymous download quota. It is also needed for the gated Prompt Guard 2
 model: accept its licence on its model page first.
 

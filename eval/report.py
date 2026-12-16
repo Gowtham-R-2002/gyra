@@ -246,7 +246,11 @@ def main():
             f"{', '.join(env.get('models', {}).values())} · repo {str(env.get('gyra_repo_commit'))[:10]} · "
             f"{env.get('started', '')} to {env.get('finished', '(unfinished)')}", "",
             "Not official leaderboard entries: these are this repository's runs of the public benchmarks (see "
-            "eval/leaderboards/README.md for how to get listed).", "", "## Summary", ""]
+            "eval/leaderboards/README.md for how to get listed).", ""]
+    if a.tag.startswith("smoke"):
+        head += ["> **Smoke test:** two to four cases per job. It checks that every stage runs; the numbers and ranks "
+                 "below mean nothing.", ""]
+    head += ["## Summary", ""]
     head += [f"- {n}" for n in notes] + [""]
     if timing:
         head += ["Job times: " + "; ".join(f"{k} {v['seconds'] // 60} min" + ("" if not v.get("exit") else " (FAILED)") for k, v in timing.items()), ""]
