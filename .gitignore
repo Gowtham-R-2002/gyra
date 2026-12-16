@@ -5,3 +5,7 @@ __pycache__/
 *.pt
 results/
 .DS_Store
+
+# benchmark data fetched by eval/fetch_data.py
+eval/.data/
+eval/scores/smoke-*/

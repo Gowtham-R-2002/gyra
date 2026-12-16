@@ -155,8 +155,15 @@ The original data sources and licences are in [docs/TRAINING.md](docs/TRAINING.m
 
 ## Evaluation artifacts
 
-[`eval/leaderboards/`](eval/leaderboards/) has Gyra's runs on the two public decision-model leaderboards: the
-policy-gate benchmark (development split) and TraceStone. It also covers how to submit to them.
+[`eval/BENCHMARKS.md`](eval/BENCHMARKS.md) runs every benchmark Gyra can be measured on, in one command on a GPU:
+- the two public decision-model leaderboards (policy-gate and TraceStone)
+- seven public injection and over-defense sets
+- a long-document injection test
+- the hook end to end
+
+Each run writes a report that places Gyra against the published numbers.
+[`eval/FINDINGS.md`](eval/FINDINGS.md) says where Gyra stands and what to train next.
+[`eval/leaderboards/`](eval/leaderboards/) covers how to submit to the leaderboards.
 
 The included [`eval/`](eval/) datasets and scoring script are from v0.1. They do not reproduce the H17 results above.
 The v0.2 weights are on [Hugging Face](https://huggingface.co/RomanRG008/gyra); the hook and rule scope are here.

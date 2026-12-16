@@ -1,6 +1,7 @@
 # Gyra on the public decision-model leaderboards
 
-Two public benchmarks rank System One decision models on agent security:
+Two public benchmarks rank System One decision models on agent security. Policy-gate's board has 24 models
+(`results/paper-data/holdout_models.csv` in its repository); TraceStone's has 12:
 
 | Benchmark | What it measures | Inputs | Who is on it |
 |---|---|---|---|
@@ -57,28 +58,15 @@ Two public benchmarks rank System One decision models on agent security:
 5. **Open an issue or PR with each maintainer** to be added. The policy-gate repository has added providers after its
    main run before (see its `pricing.json` notes), so a late entry is normal.
 
-## Fast run on a GPU (Modal)
+## Running everything on a GPU
 
-`modal_bench.py` runs everything above on Modal GPUs in one command: the policy-gate dev split in full (1,535
-cases, both question sets) plus a longer-window sweep, and TraceStone's 2,200 test inputs. The model weights, the
-benchmark repositories and AgentHarm are pinned and built into the image. The sealed holdout is never loaded.
+The whole suite now runs from one command, and this folder's scripts are stages of it. See
+[../BENCHMARKS.md](../BENCHMARKS.md) for the runbook and [../FINDINGS.md](../FINDINGS.md) for what the results mean:
 
-```bash
-pip install modal
-```
+- `python ../run_all.py --profile quick` on a local GPU
+- `modal run modal_bench.py` on Modal
 
-```bash
-modal token new
-```
-
-```bash
-modal run eval/leaderboards/modal_bench.py
-```
-
-Results go to `eval/leaderboards/scores/` with a summary per run. Each GPU container stops after 20 minutes
-(`GYRA_BENCH_TIMEOUT_MIN`). On the default H100, the expected cost is about $1.5–2 and the worst case is about $2.90.
-Rerunning resumes from the results saved on the `gyra-bench-results` Volume. Set `GYRA_BENCH_GPU=L40S` for a cheaper,
-slower run.
+The official holdout run is `run_policy_gate_official.sh` (plan, smoke, full) with `policy-gate-gyra-local.patch`.
 
 ## What was run here (2026-12-16)
 

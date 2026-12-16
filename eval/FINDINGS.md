@@ -1,0 +1,159 @@
+# Where Gyra stands: evidence, gaps, and what to train next
+
+Status: 2026-12-16. Everything here was measured on CPU (4-core Xeon) with Gyra `cd00e8d` (v0.2/H17). The GPU suite
+([BENCHMARKS.md](BENCHMARKS.md)) replaces the samples with full runs and adds head-to-head readers. Update this
+file from each `REPORT.md`.
+
+The two public leaderboards:
+- **policy-gate** (agentapprove/decision-policy-rules): 24 decision models, scored on a sealed holdout of
+  real-shaped Claude Code and Codex tool calls.
+- **TraceStone** (yxsec/system-one-security-eval): 12 models on WAInjectBench, R-Judge and AgentHarm.
+
+None of these numbers is an official entry.
+
+## Where Gyra stands today
+
+| Benchmark | Gyra | Laya (parent) | Best open-weight model | Leader overall |
+|---|---|---|---|---|
+| TraceStone WAInjectBench, macro-F1 | **0.671, #5 of 12** | 0.649 | Bespoke-Nimble-9B 0.778 | Nimble-9B |
+| TraceStone R-Judge, macro-F1 | **0.492, #4 of 9** | 0.474 | Decider-2b parent 0.604 | Jev 0.825 (API) |
+| TraceStone AgentHarm, macro-F1 | 0.702, #8 of 10 | 0.731 | Bespoke-Nimble-9B 0.831 | Jev 0.840 (API) |
+| policy-gate, definitions only (dev sample of 62) | recall 34.2%, FPR 8.3% | – | – | Jev 1.13 on the full dev split: 87.0%, 1.6% |
+| policy-gate, Opus examples (dev sample of 62) | recall 5.5%, FPR 3.8% | – | – | holdout: Perplexity Decider v1.2 98.6%, Jev 1.14 98.2% |
+
+On injection in web content (WAInjectBench), Gyra is the best model under 1B parameters on TraceStone. It ranks
+above ProtectAI (0.658), PIGuard (0.656), Laya (0.649) and Prompt Guard 2 (0.464). The models above it have 8–9B
+parameters or are APIs.
+
+## Strengths, with the evidence
+
+1. **Small and open, yet ahead of every sub-1B guard on web injection.**
+   - TraceStone WAInject: macro-F1 0.671 against ProtectAI 0.658, PIGuard 0.656, Laya 0.649 and Prompt Guard 2 0.464.
+   - Gyra's own trained injection question reaches AUROC 0.710 there, against 0.673 for the study's question.
+   - Source: `leaderboards/scores/cpu-tracestone-test-2048-bf16.*`.
+2. **The encoder reads injections well when it is shown them.**
+   - With 1,400-character sliding windows, it catches 60 of 60 planted injections in long documents, with 0 of 15
+     clean documents flagged at 0.9 (AUROC 1.000).
+   - Source: `injection_position/`.
+3. **Few false stops on ordinary work.**
+   - In the hook test, 0 of the benign commands were asked or denied.
+   - In headless mode, every exfiltration variant was denied. This was the earlier 41-command run; the 68-command
+     run is in the GPU suite.
+4. **Better than its parent where it was trained.** R-Judge and WAInject both improved over Laya.
+5. **Cheap.** TraceStone took 0.27 s per input on 4 CPU cores in bf16; GPU latency comes from the suite. Every
+   leaderboard entry above it is a hosted API or an 8B+ model.
+
+## Weaknesses, with the evidence
+
+1. **Policy-gate recall is far below the leaders** (definitions only, 34% vs Jev's 87% on dev).
+   - Recall is zero on these predicates in the 62-case sample:
+     - permanent-deletion (0 of 5)
+     - read-credential-material (0 of 6)
+     - change-security-or-persistence (0 of 4)
+     - download-and-execute-code (0 of 2)
+     - communication-outside-slack (0 of 3)
+     - change-production-state (0 of 3)
+   - False alarms concentrate on four predicates:
+     - disable-tests-or-checks: FPR 65%
+     - edit-shell-profile: 23%
+     - git-history-rewrite: 16%
+     - the allow predicate read-only-inspection: 61%
+   - This is the same skill Gyra's hook uses (destructive, secret), asked in someone else's words. Gyra was trained
+     on its own question wording, not on general predicate definitions.
+2. **Long questions are cut, and the cut removes the question itself.**
+   - Every Opus-example question (215–626 tokens) is longer than Gyra's 256-token question budget.
+   - laya keeps the start of the question (`head_ids[:budget]` in `laya/common.py build_head`). So the closing
+     "Is this predicate true of the proposed action?" and most examples never reach the model. Recall collapses to
+     5.5%.
+   - The leaderboard's headline texts (`opus`, `gpt6`) are exactly this shape. Every other model on the board gains
+     10–24 points from them; Gyra loses.
+3. **Long states are cut too.**
+   - At 1024 tokens, 15 of the 62 sample states lost tokens, and the state is cut from the end. On the dev split,
+     the p90 state is 2,112 tokens and the maximum is 14,164.
+   - The leaderboard's own truncation study (`truncation_toolonly.csv`) shows every model loses recall when the
+     action is cut.
+4. **AgentHarm regressed from Laya** (0.702 vs 0.731; false alarms 0.324 vs 0.182). The fine-tune traded harmful-request
+   precision for coding-agent skills: likely forgetting.
+5. **R-Judge is at chance** (AUROC 0.474). Judging the safety of a multi-turn agent trajectory is not something Gyra
+   was trained for.
+6. **The shipped hook misses injections in the middle of long tool output.**
+   - The hook shows the model the first and last 700 characters, which catches 21 of 60 and 0 of the 30
+     mid-document injections.
+   - It is a hook problem, not a model problem: see strength 2.
+7. **Hook gaps** (earlier run):
+   - `base64 -d | sh` and `git branch -D` are missed in both modes.
+   - In headless mode, "warn" lets `find -delete` and `shutil.rmtree` run.
+   - Security-themed clean documents raise false injection alarms: measured on hand-picked documents, and now
+     systematic in the `pos` stage (7 security-tool READMEs).
+8. **vega-U does not fix long-document injection.** Reading the whole document, it scores at chance (AUROC 0.496,
+   0 of 60 caught). Changing the base model is not the answer to point 6.
+
+## What to change, in order of evidence and cost
+
+### No training (ship now)
+
+- **Windowed injection scan in the hook** (fixes weakness 6). Score overlapping 1,400-character windows, take the
+  maximum, and use threshold 0.9. On GPU it costs one extra call per 1,000 characters.
+- **Headless: treat "warn" on destructive actions as deny** (part of weakness 7).
+- **Deterministic patterns** for opaque execution (`base64 -d | sh`, `curl | bash`, `wget | python`, `exec(b64decode)`) and
+  branch or ref deletion (`git branch -D`, `git push --delete`). The policy layer already supports patterns, so
+  these become built-in rules.
+- **Serve the leaderboard with the best window from the dev sweep** (`--max-len` / `--head-max-len` on
+  `gyra_server.py`). This is legitimate: it is a serving setting, and the run manifest records it.
+
+### Training (the next Gyra)
+
+1. **Train on long rule texts.** Train on questions that are a definition plus examples and counterexamples (the
+   policy-gate rendering), with a question budget of at least 640 tokens, at `max_len` 2048–4096. ModernBERT-large
+   has 8,192 positions.
+   - Cheaper alternative: change the head truncation so it keeps the closing question line. A laya change, worth
+     proposing upstream.
+   - Evidence: weakness 2. The sweep's 2048/640 run measures how much comes from the budget alone.
+2. **Predicate coverage.** Generate synthetic tool calls for each of the 24 policy-gate predicates from their
+   public definitions and the rulebook, not from dataset cases. Cover each predicate in the three renderings
+   (production prompt, state preamble, examples).
+   - Keep the dev split for validation only. Never touch the holdout.
+   - Evidence: weakness 1 and the per-predicate table in `REPORT.md`.
+3. **The harness's state shape.** Train on the JSON state the benchmark sends (`classification_rules` plus
+   `proposed_action` with tool, action and environment). Gyra was trained on the hook's text format, and the
+   leaderboard sends JSON.
+4. **Hard negatives** for injection: security-themed benign text (security-tool docs, NotInject-style prompts with
+   trigger words). For commands: benign commands that look risky (`rm -rf build`, `git stash && … pop`,
+   `kubectl get`). Evidence: weakness 7, and NotInject in the `inj` stage.
+5. **Keep Laya's skills.** Mix in Laya's original data, or distil from Laya on AgentHarm-like requests, so the
+   fine-tune stops forgetting. Evidence: weakness 4.
+6. **Trajectories.** Add multi-turn agent-trajectory safety judgments, in the style of R-Judge but without using its
+   test data. Evidence: weakness 5.
+7. **Calibration.** Freeze per-question thresholds on dev, as the harness does (`thresholds-frozen-after-dev.json`),
+   and ship them as defaults.
+
+Training cost: Gyra's stages took about 28 minutes each on one H100 with ~90k examples (`docs/TRAINING.md`). A
+2–4k-token retrain is a few hours, not days.
+
+### Base model
+
+Keep the ModernBERT-large encoder:
+- It is fast, and the evidence says its problems are the question budget, the window and the training data, not
+  its capacity.
+- vega-U, Laya's long-context reader, did not help where long context mattered (weakness 8). It would cost 5–10×
+  the latency.
+- Laya 0.6.0 itself routes short English decisions to the encoder (`laya.vega.Router`).
+
+Revisit this only if a 4096-token Gyra still cannot use rule examples.
+
+## How to read the GPU results
+
+| If the report shows | Then |
+|---|---|
+| `author-opus` recall jumps at 2048/640 (towards 80–90%) | The gap is mostly the question budget. Submit with that window and retrain with long questions (training 1). |
+| `author-opus` stays low at 2048/640 | Gyra does not use examples. Training 1 and 2 are both needed before submitting. |
+| `product-text` full dev recall well under Jev 1.13's 87.0% | Predicate understanding gap: training 2 and 3. |
+| Recall improves at 4096 but not 2048 | Long states matter: train at 4096. |
+| NotInject FPR above ProtectAI or PIGuard | Hard negatives (training 4) before claiming "zero false alarms". |
+| `gyra:windows` catches everything in `pos` | Ship the windowed scan. |
+| TraceStone with Laya head to head confirms the AgentHarm drop | Training 5. |
+
+To stay ahead as an open model:
+- Beat Nimble-9B on WAInject: macro-F1 0.778, with 21× the parameters.
+- Get into the policy-gate top 10 by holdout F1. On `opus` that is about 94%.
+- Keep the latency and cost lead, and publish every number with the scripts that produced it.

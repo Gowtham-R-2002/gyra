@@ -1,5 +1,9 @@
 # gyra-eval
 
+> The current benchmark suite (public leaderboards, injection sets, hook cases, one command on a GPU) is in
+> [BENCHMARKS.md](BENCHMARKS.md); where Gyra stands is in [FINDINGS.md](FINDINGS.md). This page describes the v0.1 sets
+> in `data/`, which the suite also runs (stage `own`).
+
 These datasets and the scoring script are from the v0.1 evaluation. They do not reproduce the H17/v0.2 results in the main README.
 
 Reproducible tests for decision models used inside coding-agent harnesses (any Laya-format model). Every test has a true answer: a dataset label, a real exit code from a public agent log, or the
