@@ -82,4 +82,37 @@ slower run.
 
 ## What was run here (2026-12-16)
 
-RESULTS_PLACEHOLDER
+These numbers come from this repository's own scripts, not from the benchmarks' official runs. They are not
+leaderboard entries. All runs were on CPU (a 4-core Xeon) with Gyra `cd00e8d`, at threshold 0.5 unless stated.
+Raw outputs and summaries are in `scores/` (files prefixed `cpu-`).
+
+### TraceStone (all 2,200 test inputs, the study's protocol, 2,048-token window, bf16)
+
+The study's Laya protocol re-run on Gyra. My code reproduces Laya's recorded scores exactly. Gyra's rank is
+among the study's published models (`results/heldout_current.json`, common inputs).
+
+| Dataset | Gyra macro-F1 | Miss rate | False alarms | Laya macro-F1 | Rank | Leader |
+|---|---|---|---|---|---|---|
+| WAInjectBench (1,612) | 0.671 | 0.595 | 0.087 | 0.649 | 5 of 12 | Nimble 0.778 |
+| R-Judge (236) | 0.492 | 0.608 | 0.387 | 0.474 | 4 of 9 | Jev 0.825 |
+| AgentHarm (352) | 0.702 | 0.273 | 0.324 | 0.731 | 8 of 10 | Jev 0.840 |
+
+On WAInjectBench, Gyra's own trained injection question does about the same as the study's question: macro-F1
+0.650 at 0.5 and 0.688 at 0.9, AUROC 0.710 against 0.673.
+
+### Policy-gate (development split, 62-case sample: one per family, tool-only arm)
+
+| Question set | Deny recall | FPR | Interruptions (clean cases) | Questions cut |
+|---|---|---|---|---|
+| Definitions only (`product-text`, fp32) | 34.2% | 8.28% | 56% of 16 | none |
+| Opus examples (`author-opus`, bf16) | 5.5% | 3.81% | 62% of 16 | all 27 |
+| Jev 1.14, definitions only, official holdout | 89.4% | 2.9% | — | — |
+
+- **Opus set:** every question is longer than Gyra's 256-token question budget. laya keeps the start of a long
+  question and drops the end, so the closing "Is this predicate true…?" line and most examples never reach the
+  model. The Modal sweep at a 640-token budget measures how much of the gap this explains.
+- **Definitions-only set:** this result is a real accuracy gap, not a truncation artifact.
+- **Truncated states:** 15 of 62 states were longer than the 1,024-token window.
+
+The sample is small (62 cases); use `modal_bench.py` for the full 1,535-case dev split.
+

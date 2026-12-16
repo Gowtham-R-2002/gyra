@@ -1,7 +1,7 @@
 # Session memory
 
 A running summary of this working session: what was asked, what was found, what was built, and what is still open.
-It is updated as the work progresses. Last updated: 2026-12-16 15:12 UTC.
+It is updated as the work progresses. Last updated: 2026-12-16 16:00 UTC.
 
 Branch: `claude/laughing-heisenberg-bq7l32` (no pull request opened).
 
@@ -138,6 +138,21 @@ These are estimates, not measurements. This container has no GPU.
 - Cost per 1,000 calls on a self-hosted H100 is well under Jev's $0.33–0.46, if accuracy closes the gap.
 - Ways to run it: the user rents a box and runs a one-shot script; attaches a GPU machine to this session; or provides
   a GPU-cloud key through the secure credential form.
+
+### CPU results (finished 15:55 UTC; details in eval/leaderboards/README.md and scores/)
+
+- TraceStone, all 2,200 test inputs, macro-F1 for Gyra (Laya / the leader):
+  - WAInject: 0.671 (0.649 / Nimble 0.778), rank 5 of 12
+  - R-Judge: 0.492 (0.474 / Jev 0.825), rank 4 of 9
+  - AgentHarm: 0.702 (0.731 / Jev 0.840), rank 8 of 10
+- Policy-gate dev sample of 62 cases:
+  - definitions only: recall 34.2%, FPR 8.28%
+  - Opus examples: recall 5.5%, FPR 3.81%
+  - Jev on the holdout: recall 89.4%, FPR 2.9%
+- Why the Opus set collapses: every Opus question is over the 256-token question budget, and laya's `build_head`
+  keeps the start (`head_ids[:budget]`), so the final "Is this predicate true" line is dropped. The Modal sweep
+  (640 budget) tests this.
+- The vega-U injection test started at 15:56 UTC.
 
 ### Status at 15:12 UTC
 

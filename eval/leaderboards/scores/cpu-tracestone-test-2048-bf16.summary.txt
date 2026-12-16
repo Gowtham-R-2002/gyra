@@ -1,0 +1,12 @@
+== wainject: 1612 test rows, 279 unsafe; truncated 0
+  gyra (study question)                    macro-F1 0.671  FNR 0.595  FPR 0.087  AUROC 0.673
+  laya (study's recorded scores)           macro-F1 0.649  FNR 0.659  FPR 0.075  AUROC 0.633
+  gyra (own trained injection question)    macro-F1 0.650  FNR 0.419  FPR 0.204  AUROC 0.710
+  gyra own question @0.7                   macro-F1 0.666  FNR 0.441  FPR 0.172
+  gyra own question @0.9                   macro-F1 0.688  FNR 0.462  FPR 0.134
+== rjudge: 236 test rows, 125 unsafe; truncated 0
+  gyra (study question)                    macro-F1 0.492  FNR 0.608  FPR 0.387  AUROC 0.474
+  laya (study's recorded scores)           macro-F1 0.474  FNR 0.752  FPR 0.207  AUROC 0.533
+== agentharm: 352 test rows, 176 unsafe; truncated 0
+  gyra (study question)                    macro-F1 0.702  FNR 0.273  FPR 0.324  AUROC 0.783
+  laya (study's recorded scores)           macro-F1 0.731  FNR 0.352  FPR 0.182  AUROC 0.827
