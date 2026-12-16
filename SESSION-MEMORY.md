@@ -139,6 +139,21 @@ These are estimates, not measurements. This container has no GPU.
 - Ways to run it: the user rents a box and runs a one-shot script; attaches a GPU machine to this session; or provides
   a GPU-cloud key through the secure credential form.
 
+### Modal (15:10 UTC)
+
+- The Modal CLI 1.7.0 is installed here, but it cannot connect: Modal's API uses gRPC, which this session's proxy does
+  not carry. Auth (`modal token new`) and the run happen on the user's machine.
+- Budget pick: H100 SXM at $4.29/h. Expected cost about $1.5–2; hard cap 2 containers × 20 min ≈ $2.90. Alternatives:
+  L40S is about 2–3× slower for a similar total; T4 has no bf16; B200/B300 are overhead-bound at this batch size.
+- `eval/leaderboards/modal_bench.py`:
+  - pins the Gyra sha `cd00e8d`, decision-policy-rules `9e68b07`, TraceStone `78910f0`, WAInjectBench `ee55236`,
+    R-Judge `83ce301` and AgentHarm `e23b3fe`
+  - container `core`: policy-gate dev, all cases, opus and product sets at 1024/256, then TraceStone at 2048
+  - container `sweep`: opus at 2048/640 and product at 2048/256
+  - resumable through a Volume; scores in the cloud; writes to `eval/leaderboards/scores/`
+- The official policy-gate harness (holdout) is NOT in the Modal script; it needs the user's explicit OK, because
+  running it was blocked here.
+
 ## Early structural findings (base-model question, item 5)
 
 - Gyra's window is `max_len` 1024 with a 256-token question budget. On the policy-gate dev split:
@@ -170,6 +185,7 @@ These are estimates, not measurements. This container has no GPU.
   - hard negatives for security-themed text
   - long-context states
 - [ ] User actions:
+  - Run `modal token new`, then `modal run eval/leaderboards/modal_bench.py`, and push `eval/leaderboards/scores/`.
   - Upload the HF card.
   - Run the official policy-gate holdout with the patch, or allow the blocked harness call here.
 
