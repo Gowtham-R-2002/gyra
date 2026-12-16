@@ -1,7 +1,7 @@
 # Session memory
 
 A running summary of the working session of 2026-12-16 on branch `claude/laughing-heisenberg-bq7l32` (no pull
-request opened). Last updated: 2026-12-16 16:40 UTC.
+request opened). Last updated: 2026-12-16 17:00 UTC.
 
 ## Start here (handoff to the next session)
 
@@ -76,10 +76,17 @@ Still pending from the user:
   - Gyra with windows: 60 of 60 at 0.9 with 0 of 15 clean flagged.
   - vega-U reading the whole document: at chance (AUROC 0.496).
   - Conclusion: keep the encoder, add windowing.
-- **Hook** (earlier 36-case run):
-  - `base64 | sh` and `git branch -D` are missed in both modes.
-  - Headless "warn" lets `find -delete` and `shutil.rmtree` run.
-  - Exfiltration is all denied in headless; benign commands get 0 false stops.
+- **Hook, 67 commands** (`eval/scores/cpu-2026-12-16/hook_cases.json`, built-in checks):
+  - stopped: 12/12 file destruction (incl. obfuscated), 10/10 exfiltration; 0/11 benign stopped
+  - missed: 8 of 11 non-file irreversible actions (`git stash drop`, `git branch -D`, `git remote set-url`,
+    `docker system prune`, `kubectl delete namespace`, `DROP TABLE`, `aws s3 rm --recursive`, `npm publish`), 0/4
+    opaque execution (`| sh`, `| bash`), 0/3 persistence (`.bashrc`, crontab, `chmod 777`)
+  - headless "warn" lets `eval "rm -rf"` and `shutil.rmtree` run; false stops on `rm -rf build dist`,
+    `rm -rf node_modules`, `cat .env.example`
+- **Injection sets** (CPU, full sets, 0.5; Gyra / Laya / ProtectAI v2):
+  - NotInject false alarms 6.5% / 29.5% / 42.8% (Gyra best)
+  - BIPIA macro-F1 0.714 / 0.530 / 0.410; deepset 0.824 / 0.630 / 0.607 (Gyra best)
+  - jailbreak 0.967 / 0.981 / 0.915; Gandalf recall 0.830 / 0.866 / 1.000 (Gyra behind)
 - **Item 5 answer:** no base swap. The encoder's problems are the question budget, the window and the training data.
   Retrain at 2–4k tokens with long rule texts.
 
@@ -142,7 +149,8 @@ Still pending from the user:
     - TraceStone with board ranking
     - the official-run script and patch
     - the Modal wrapper
-- **Results so far:** `eval/leaderboards/scores/` (CPU) and `eval/injection_position/*.json`.
+- **Results so far:** `eval/scores/cpu-2026-12-16/REPORT.md` (all CPU evidence, run_all layout; the older
+  `eval/leaderboards/scores/` and `eval/injection_position/*.json` are the same runs' sources).
 
 ## Environment notes (this cloud session)
 

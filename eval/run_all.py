@@ -133,11 +133,15 @@ def main():
         job("pos", [py, os.path.join(HERE, "injection_position", "positions.py"), "run", "--docs", os.path.join(a.data, "posdocs"),
                     "--readers", *cfg["pos_readers"], "--out", os.path.join(out, "positions"), *lim(4)])
     done = lambda p: os.path.exists(p) and not a.smoke   # stages without their own resume: skip when finished
-    if "hook" in a.stages and not done(os.path.join(out, "hook_cases_with_example_policy.json")):
-        job("hook", [py, os.path.join(HERE, "hook_cases", "run.py"), "--model", models["gyra"], "--out", os.path.join(out, "hook_cases.json"), *lim(4)])
-        job("hook+policy", [py, os.path.join(HERE, "hook_cases", "run.py"), "--model", models["gyra"],
-                            "--policy", os.path.join(ROOT, "examples", "gyra_policy.example.json"),
-                            "--out", os.path.join(out, "hook_cases_with_example_policy.json"), *lim(4)])
+    if "hook" in a.stages:
+        for name, policy, f in (("hook", None, "hook_cases.json"),
+                                ("hook+policy", "gyra_policy.example.json", "hook_cases_with_example_policy.json"),
+                                ("hook+hardening", "gyra_policy.hardening.json", "hook_cases_with_hardening_policy.json")):
+            if done(os.path.join(out, f)):
+                continue
+            pol = ["--policy", os.path.join(ROOT, "examples", policy)] if policy else []
+            job(name, [py, os.path.join(HERE, "hook_cases", "run.py"), "--model", models["gyra"], *pol,
+                       "--out", os.path.join(out, f), *lim(4)])
     if "own" in a.stages:
         data_files = sorted(os.path.join(HERE, "data", f) for f in os.listdir(os.path.join(HERE, "data")) if f.endswith(".jsonl"))
         for m in cfg["own_models"]:

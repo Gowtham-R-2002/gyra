@@ -107,7 +107,11 @@ Gyra is asked alongside its built-in checks (a definition plus examples and coun
 apply when the model server is down, and extra protected paths. The hook also asks before the agent edits its own
 guardrails: the hook files, the policy, and Claude Code / Codex settings and hook files. Start from
 [`examples/gyra_policy.example.json`](examples/gyra_policy.example.json); `python harness/gyra_policy.py` validates a
-policy and prints the exact questions Gyra will be asked.
+policy and prints the exact questions Gyra will be asked. For stricter coverage, use or merge
+[`examples/gyra_policy.hardening.json`](examples/gyra_policy.hardening.json). It adds patterns for piping into a
+shell, irreversible actions outside files (dropped tables, deleted namespaces, force-deleted branches, publishing),
+persistence (shell profiles, cron, `authorized_keys`), and denies in headless mode whatever would ask interactively.
+[`eval/hook_cases`](eval/hook_cases/run.py) measures both.
 
 **Any harness** — `examples/gyra_server.py` serves `POST /v1/systemone`, the Jev System One request and response
 shape, so a client or benchmark harness written for Jev can point its base URL at a local Gyra. `POST /v1/decide`

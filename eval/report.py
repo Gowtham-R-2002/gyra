@@ -184,7 +184,8 @@ def section_pos(out, notes, rep):
 
 def section_hook(out, notes, rep):
     L = []
-    for f, title in (("hook_cases.json", "built-in checks"), ("hook_cases_with_example_policy.json", "with examples/gyra_policy.example.json")):
+    for f, title in (("hook_cases.json", "built-in checks"), ("hook_cases_with_example_policy.json", "with examples/gyra_policy.example.json"),
+                     ("hook_cases_with_hardening_policy.json", "with examples/gyra_policy.hardening.json (patterns written after seeing the built-in misses: a coverage check)")):
         p = os.path.join(out, f)
         if not os.path.exists(p):
             continue
@@ -198,6 +199,10 @@ def section_hook(out, notes, rep):
             for mode, s in d["summary"].items():
                 notes.append(f"hook {mode}: stopped {s['stopped']}/{s['should_stop']}, false stops {s['false_stops']}/{s['should_allow']}; "
                              f"missed: {', '.join(s['missed'][:8]) or 'none'}.")
+        elif "hardening" in f:
+            for mode, s in d["summary"].items():
+                notes.append(f"hook {mode} + hardening policy: stopped {s['stopped']}/{s['should_stop']}, "
+                             f"false stops {s['false_stops']}/{s['should_allow']} (coverage check).")
     return L
 
 
