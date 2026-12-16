@@ -1,7 +1,7 @@
 # Session memory
 
 A running summary of this working session: what was asked, what was found, what was built, and what is still open.
-It is updated as the work progresses. Last updated: 2026-12-16 15:10 UTC.
+It is updated as the work progresses. Last updated: 2026-12-16 15:12 UTC.
 
 Branch: `claude/laughing-heisenberg-bq7l32` (no pull request opened).
 
@@ -138,6 +138,16 @@ These are estimates, not measurements. This container has no GPU.
 - Cost per 1,000 calls on a self-hosted H100 is well under Jev's $0.33–0.46, if accuracy closes the gap.
 - Ways to run it: the user rents a box and runs a one-shot script; attaches a GPU machine to this session; or provides
   a GPU-cloud key through the secure credential form.
+
+### Status at 15:12 UTC
+
+- The user will run `modal_bench.py` from their own PC.
+- CPU interim, policy-gate dev, definitions-only, fp32, 46 of the 62-case family sample:
+  - deny recall 41.7%, FPR 7.88%, precision 20.2%
+  - interruptions 46% of 13 clean cases
+  - for comparison, Jev 1.14 on the holdout: recall 89.4%, FPR 2.9%
+- The CPU TraceStone run is redundant once Modal covers it. Plan: skip it on CPU after the Opus sample, so the
+  vega-U injection test (not in the Modal script) runs sooner.
 
 ### Modal (15:10 UTC)
 
