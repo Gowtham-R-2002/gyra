@@ -47,7 +47,7 @@ def section_pg(out, data, notes, rep):
     holdout = list(csv.DictReader(open(os.path.join(paper, "holdout_models.csv"))))
     design = list(csv.DictReader(open(os.path.join(paper, "design_series.csv"))))
     L = ["## Policy-gate (agentapprove/decision-policy-rules), development split", "",
-         "All 1,535 dev cases, tool-only arm, threshold 0.5, deny predicates. Question texts are byte-identical to the "
+         "Dev cases (the `cases` column; the full split is 1,535), tool-only arm, threshold 0.5, deny predicates. Question texts are byte-identical to the "
          "harness's (sha256 matches the published run manifests). The leaderboard itself is the sealed holdout: dev "
          "numbers estimate it, they are not an entry. Reference rows marked *dev* are the paper's own dev-split runs "
          "(design_series.csv); *holdout* rows are the leaderboard.", ""]
@@ -85,7 +85,8 @@ def section_pg(out, data, notes, rep):
                      f"board (dev estimate). Board leader: {board[0]['model']} F1 {board[0]['f1']}%.")
             L.append("")
             notes.append(f"policy-gate `{q}`: best Gyra F1 {pct(best['f1'])} at {best['max_len']}/{best['head_max_len']} "
-                         f"(recall {pct(best['recall'])}, FPR {pct(best['fpr'], 2)}) -> about #{place} of {len(board) + 1}.")
+                         f"(recall {pct(best['recall'])}, FPR {pct(best['fpr'], 2)}, {best['n']} dev cases) -> about "
+                         f"#{place} of {len(board) + 1}.")
     gy = [(mo, m) for mo, m in res if mo == "gyra"]
     if gy:
         mo, best = max(gy, key=lambda x: x[1]["f1"])
@@ -143,9 +144,14 @@ def section_inj(out, notes, rep):
         g = by.get("gyra", {}).get("0.5")
         others = {k: v["0.5"] for k, v in by.items() if not k.startswith("gyra")}
         if g and others:
-            key = "auroc" if not math.isnan(g["auroc"]) else ("fpr" if g["pos"] == 0 else "recall")
-            better = [k for k, v in others.items() if not math.isnan(v[key]) and ((v[key] < g[key]) if key == "fpr" else (v[key] > g[key]))]
-            notes.append(f"{name}: Gyra {key} {num(g[key])}" + (f"; better: {', '.join(better)}" if better else "; best among readers"))
+            # mixed sets: macro-F1 at the shipped 0.5 threshold, then AUROC (ranking, threshold-free)
+            keys = ["macro_f1", "auroc"] if not math.isnan(g["auroc"]) else ["fpr" if g["pos"] == 0 else "recall"]
+            parts = []
+            for key in keys:
+                better = [k for k, v in others.items() if not math.isnan(v[key]) and ((v[key] < g[key]) if key == "fpr" else (v[key] > g[key]))]
+                parts.append(f"{key} {num(g[key])} (" + (f"higher: {', '.join(better)}" if key != "fpr" and better else
+                             f"lower: {', '.join(better)}" if better else "best of the readers run") + ")")
+            notes.append(f"{name}: Gyra " + "; ".join(parts))
     return L
 
 
