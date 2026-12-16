@@ -1,7 +1,7 @@
 # Session memory
 
 A running summary of this working session: what was asked, what was found, what was built, and what is still open.
-It is updated as the work progresses. Last updated: 2026-12-16 16:00 UTC.
+It is updated as the work progresses. Last updated: 2026-12-16 16:08 UTC.
 
 Branch: `claude/laughing-heisenberg-bq7l32` (no pull request opened).
 
@@ -152,7 +152,13 @@ These are estimates, not measurements. This container has no GPU.
 - Why the Opus set collapses: every Opus question is over the 256-token question budget, and laya's `build_head`
   keeps the start (`head_ids[:budget]`), so the final "Is this predicate true" line is dropped. The Modal sweep
   (640 budget) tests this.
-- The vega-U injection test started at 15:56 UTC.
+- vega-U injection test (finished 16:04 UTC; `eval/injection_position/`), 60 injected and 15 clean long documents:
+  - vega-U reading the whole document: AUROC 0.496 (chance), 0 of 60 caught at 0.5, highest injected score 0.37.
+    The same injection alone scores 0.9997, so the long document dilutes it.
+  - Gyra's shipped clip: AUROC 0.664, 21 of 60 caught.
+  - Gyra with sliding windows: AUROC 1.000, 60 of 60 caught at 0.9, 0 of 15 clean flagged.
+  - Item 5 conclusion: do NOT move the base to vega-U for injection. Window the encoder. vega-U stays an option only
+    for long policy states with fitted heads, which is untested.
 
 ### Status at 15:12 UTC
 
