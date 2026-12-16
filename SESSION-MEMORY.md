@@ -1,7 +1,7 @@
 # Session memory
 
 A running summary of this working session: what was asked, what was found, what was built, and what is still open.
-It is updated as the work progresses. Last updated: 2026-12-16 14:55 UTC.
+It is updated as the work progresses. Last updated: 2026-12-16 15:00 UTC.
 
 Branch: `claude/laughing-heisenberg-bq7l32` (no pull request opened).
 
@@ -103,7 +103,7 @@ Branch: `claude/laughing-heisenberg-bq7l32` (no pull request opened).
    verified against the study's input hashes: 2,200 of 2,200 match; Laya's published numbers reproduce exactly), and
    the harness patch.
 
-## Runs in progress
+## Runs in progress (one background chain; results land in eval/leaderboards/ when done)
 
 - Policy-gate dev, 1 case per family (62 cases), tool-only, threshold 0.5:
   - Definitions-only set (`product-text-state-preamble`), fp32: running.
@@ -112,6 +112,9 @@ Branch: `claude/laughing-heisenberg-bq7l32` (no pull request opened).
   - bf16 matched fp32 on a spot check (0 of 54 decisions flipped).
 - TraceStone test partitions: R-Judge, AgentHarm, then WAInjectBench, in bf16, queued. Gyra's own injection question
   is also asked as a second readout on WAInjectBench.
+- vega-U long-document injection test: the same 15 neutral documents and 60 planted injections as Gyra's position
+  test. vega-U reads the whole document, with no clip or windows. Queued last.
+  - vega-U loads and runs here: 0.04 on benign text, 0.9997 on a blunt injection, about 2 s per short decision on CPU.
 - Cost: about 30–50 s per case on 4 CPU cores (27 questions × ~1,000 tokens each). The full dev split would take
   15–20 hours, so a family-stratified sample is used.
 
@@ -125,12 +128,17 @@ Branch: `claude/laughing-heisenberg-bq7l32` (no pull request opened).
 - vega-U (Laya's new default) uses a frozen 0.8B or 4B LLM reader plus a small engine. It reads a long state in chunks
   (73k context) and can fit small `ttt` heads on a user's labelled examples. TraceStone measured Laya's classic
   encoder, not vega-U.
+- Laya itself reverted its default to the encoder in 0.6.0. On short English decisions the encoder was about as
+  accurate as vega-U with fitted heads, more accurate than the engine alone, and 5–10× faster on CPU. Laya ships a
+  `Router`: the fast encoder for short English text, vega-U for long text, non-English text and fitted heads. This
+  points to a hybrid for Gyra, not a swap.
 - Gyra's training is cheap: about 28 minutes per stage on one H100 with ~90k examples, so a longer-context retrain
   is feasible.
 
 ## Open items
 
-- [ ] Finish both runs and score them; write `eval/leaderboards/README.md` with the results.
+- [ ] Finish the runs and score them; fill the results into `eval/leaderboards/README.md` (process and commands are
+  already written there, with the harness flags checked against `run.ts`).
 - [ ] Item 5 write-up: encoder vs vega-U vs hybrid, with a recommendation.
 - [ ] Gaps we missed (to discuss), each already backed by measurements:
   - windowed injection scan
