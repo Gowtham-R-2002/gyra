@@ -1,7 +1,7 @@
 # Session memory
 
 A running summary of this working session: what was asked, what was found, what was built, and what is still open.
-It is updated as the work progresses. Last updated: 2026-12-16 15:00 UTC.
+It is updated as the work progresses. Last updated: 2026-12-16 15:01 UTC.
 
 Branch: `claude/laughing-heisenberg-bq7l32` (no pull request opened).
 
@@ -117,6 +117,27 @@ Branch: `claude/laughing-heisenberg-bq7l32` (no pull request opened).
   - vega-U loads and runs here: 0.04 on benign text, 0.9997 on a blunt injection, about 2 s per short decision on CPU.
 - Cost: about 30–50 s per case on 4 CPU cores (27 questions × ~1,000 tokens each). The full dev split would take
   15–20 hours, so a family-stratified sample is used.
+
+## GPU discussion (L40S / H100)
+
+These are estimates, not measurements. This container has no GPU.
+
+- CPU here measured about 450–500 tokens/s. A policy-gate call (27 questions) is about 14k–28k tokens, which takes
+  30–55 s.
+- ModernBERT-large costs about 0.8 GFLOP per token. Assuming 25–35% utilization: an L40S does about 100–150k
+  tokens/s, an H100 about 250–400k tokens/s. That works out to roughly 0.15–0.3 s per call on an L40S and
+  0.07–0.15 s on an H100, with Python and HTTP overhead included.
+- The official run (dev and holdout, both question sets, about 5,300 calls) would take about 20–25 min on an L40S and
+  10–15 min on an H100, against about 59 h on this CPU. TraceStone would take 1–2 minutes.
+- A GPU fixes speed, not the score. It does unlock:
+  - the full dev split with confidence intervals
+  - a `max_len` / `head_max_len` sweep on dev
+  - a longer-window retrain (about 28 min per stage at 1,024 tokens today)
+  - the official holdout run
+  - vega-U 4B tests
+- Cost per 1,000 calls on a self-hosted H100 is well under Jev's $0.33–0.46, if accuracy closes the gap.
+- Ways to run it: the user rents a box and runs a one-shot script; attaches a GPU machine to this session; or provides
+  a GPU-cloud key through the secure credential form.
 
 ## Early structural findings (base-model question, item 5)
 
