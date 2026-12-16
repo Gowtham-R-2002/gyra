@@ -1,0 +1,135 @@
+diff --git a/rounds/r4/adapter.ts b/rounds/r4/adapter.ts
+index d95f952..caf405a 100644
+--- a/rounds/r4/adapter.ts
++++ b/rounds/r4/adapter.ts
+@@ -5,7 +5,7 @@
+ // inventory before the scores. Nothing here stores headers, error bodies or exception messages.
+ import {createHash} from 'node:crypto';
+ import {questionSets,questionsFor,CLASSIFIER_PREAMBLE,type Check,type QuestionSetId,type State} from './spec';
+-import type {Provider,Prepared,Usage} from '../../src/providers';
++import {localBase,type Provider,type Prepared,type Usage} from '../../src/providers';
+ import type {ProviderId} from './records';
+ 
+ export type R3Provider=Provider&{id:ProviderId};
+@@ -91,6 +91,11 @@ export function prepare(p:R3Provider,state:State,questionSet:QuestionSetId,creds
+     const bodies=chunks.map(questions=>({model:p.model,state:st,questions}));
+     return {url:'https://api.subq.ai/v1/systemone',headers:{'Content-Type':'application/json',Authorization:`Bearer ${creds.key}`},body:bodies[0],...(bodies.length>1?{extraBodies:bodies.slice(1)}:{})};
+   }
++  if(p.kind==='systemone-local'){
++    // A local System One server (examples/gyra_server.py in Gowtham-R-2002/gyra): the TypeSafe request shape at a loopback URL.
++    if(!p.baseUrl)throw new Error('missing_systemone-local_base_url');
++    return {url:localBase(p.baseUrl),headers:{'Content-Type':'application/json',Authorization:`Bearer ${creds.key}`},body:{model:p.model,state:st,questions:questionsFor(questionSet)}};
++  }
+   if(p.kind==='celeris'||p.kind==='fastino'||p.kind==='inception'){
+     // Direct System One endpoints of other vendors (Celeris-1 Decision, Fastino GLiDE, Inception Mercury Decide): the TypeSafe request shape at the
+     // vendor's URL (p.baseUrl, the full endpoint), bearer key, answers in the System One contract.
+@@ -150,7 +155,7 @@ export function parse(p:R3Provider,json:any,questionSet:QuestionSetId='product-v
+     if(r.model!==null&&r.model!==p.model)r.flags=[...(r.flags??[]),'model_mismatch'];
+     return r;
+   }
+-  if(p.kind==='subq'||p.kind==='celeris'||p.kind==='fastino'||p.kind==='inception'){
++  if(p.kind==='subq'||p.kind==='celeris'||p.kind==='fastino'||p.kind==='inception'||p.kind==='systemone-local'){
+     const r=parseSystemOne(p,json,keys);
+     if(r.model!==null&&r.model!==p.model)r.flags=[...(r.flags??[]),'model_mismatch'];
+     return r;
+diff --git a/rounds/r4/jobs.ts b/rounds/r4/jobs.ts
+index 06514f7..39865c7 100644
+--- a/rounds/r4/jobs.ts
++++ b/rounds/r4/jobs.ts
+@@ -30,14 +30,14 @@ export type Cases={cases:Fixture[]};
+ 
+ export const pricingPath=join(root,'rounds/r4/pricing.json');
+ export const loadPricing=(path=pricingPath):Pricing=>JSON.parse(readFileSync(path,'utf8'));
+-export const allProviders:ProviderId[]=['typesafe','gemini31','gemini35','clef','clef-flash','openai-decisions','ms-decision-1','liquid-d1','pplx-decider','solar-decide','solar-decide-flash','nace-drex','clef-omni','mercury-decide','tev1-4b','subq-snap','jev-1-14','jev-1-14-long','pplx-decider-v12','pplx-decider-flash-v12','liquid-d1-ultra','span-02','classify-1','nace-drex-v2','celeris-1-decision','glide','mercury-decide-direct'];
++export const allProviders:ProviderId[]=['typesafe','gemini31','gemini35','clef','clef-flash','openai-decisions','ms-decision-1','liquid-d1','pplx-decider','solar-decide','solar-decide-flash','nace-drex','clef-omni','mercury-decide','tev1-4b','subq-snap','jev-1-14','jev-1-14-long','pplx-decider-v12','pplx-decider-flash-v12','liquid-d1-ultra','span-02','classify-1','nace-drex-v2','celeris-1-decision','glide','mercury-decide-direct','gyra-local'];
+ 
+ export function defaultPlan():RunPlan {
+   return {
+     providers:[...allProviders],
+-    questionSets:{typesafe:['product-v1','r3-wording'],gemini31:['product-v1'],gemini35:['product-v1'],clef:['product-v1'],'clef-flash':['product-v1','r3-wording'],'openai-decisions':['product-v1'],'ms-decision-1':['product-v1'],'liquid-d1':['product-v1'],'pplx-decider':['product-v1'],'solar-decide':['product-v1'],'solar-decide-flash':['product-v1'],'nace-drex':['product-v1'],'clef-omni':['product-v1'],'mercury-decide':['product-v1'],'tev1-4b':['product-v1'],'subq-snap':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble'],'jev-1-14':['product-v1','r3-wording','author-opus-state-preamble','author-gpt6-state-preamble'],'jev-1-14-long':['product-v1'],'pplx-decider-v12':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble'],'pplx-decider-flash-v12':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble'],'liquid-d1-ultra':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble'],'span-02':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble'],'classify-1':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble'],'nace-drex-v2':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble'],'celeris-1-decision':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble'],'glide':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble'],'mercury-decide-direct':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble']},
++    questionSets:{typesafe:['product-v1','r3-wording'],gemini31:['product-v1'],gemini35:['product-v1'],clef:['product-v1'],'clef-flash':['product-v1','r3-wording'],'openai-decisions':['product-v1'],'ms-decision-1':['product-v1'],'liquid-d1':['product-v1'],'pplx-decider':['product-v1'],'solar-decide':['product-v1'],'solar-decide-flash':['product-v1'],'nace-drex':['product-v1'],'clef-omni':['product-v1'],'mercury-decide':['product-v1'],'tev1-4b':['product-v1'],'subq-snap':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble'],'jev-1-14':['product-v1','r3-wording','author-opus-state-preamble','author-gpt6-state-preamble'],'jev-1-14-long':['product-v1'],'pplx-decider-v12':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble'],'pplx-decider-flash-v12':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble'],'liquid-d1-ultra':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble'],'span-02':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble'],'classify-1':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble'],'nace-drex-v2':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble'],'celeris-1-decision':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble'],'glide':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble'],'gyra-local':['product-text-state-preamble','author-opus-state-preamble'],'mercury-decide-direct':['product-v1','author-opus-state-preamble','author-gpt6-state-preamble']},
+     // Per-question-probability providers (Jev, Clef, Decisions) also receive production's truncated payload on large actions.
+-    truncatedProviders:['typesafe','clef','clef-flash','openai-decisions','ms-decision-1','liquid-d1','pplx-decider','solar-decide','solar-decide-flash','nace-drex','clef-omni','mercury-decide','tev1-4b','subq-snap','jev-1-14','jev-1-14-long','pplx-decider-v12','pplx-decider-flash-v12','liquid-d1-ultra','span-02','classify-1','nace-drex-v2','celeris-1-decision','glide','mercury-decide-direct'],
++    truncatedProviders:['typesafe','clef','clef-flash','openai-decisions','ms-decision-1','liquid-d1','pplx-decider','solar-decide','solar-decide-flash','nace-drex','clef-omni','mercury-decide','tev1-4b','subq-snap','jev-1-14','jev-1-14-long','pplx-decider-v12','pplx-decider-flash-v12','liquid-d1-ultra','span-02','classify-1','nace-drex-v2','celeris-1-decision','glide','mercury-decide-direct','gyra-local'],
+     truncateOverBytes:16384,
+     concurrencyProbe:{requests:100,inFlight:4},
+     repeatProbe:null,
+diff --git a/rounds/r4/pricing.json b/rounds/r4/pricing.json
+index 8ff7ea8..2f4f62b 100644
+--- a/rounds/r4/pricing.json
++++ b/rounds/r4/pricing.json
+@@ -1,6 +1,7 @@
+ {
+   "pricingDate": "2026-10-07",
+   "sources": {
++    "systemone-local": "https://github.com/Gowtham-R-2002/gyra (examples/gyra_server.py); https://huggingface.co/RomanRG008/gyra",
+     "typesafe": "https://docs.typesafe.ai/models",
+     "gemini": "https://ai.google.dev/gemini-api/docs/pricing",
+     "cloudflare": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+@@ -223,9 +224,11 @@
+       "note": "Added 2026-10-18: Inception Mercury Decide on the vendor's own Decisions endpoint, to compare latency, throughput and token accounting with the OpenRouter path (mercury-decide, run e5b37bd8). Needs INCEPTION_API_KEY or secrets/inception.key.",
+       "listInputPerMillion": 0.04,
+       "discountNote": "Paid 0.02/M during Inception's 50% launch discount (docs.inceptionlabs.ai models page, checked 2026-10-18); reported costs use the list price 0.04/M."
+-    }
++    },
++    "gyra-local": {"kind": "systemone-local", "model": "gyra", "baseUrl": "http://127.0.0.1:8765/v1/systemone", "inputPerMillion": 0, "outputPerMillion": 0, "note": "Gyra (RomanRG008/gyra, open weights, Apache-2.0) served locally by examples/gyra_server.py from Gowtham-R-2002/gyra: the Jev System One request and strict response shape at a loopback URL. Self-hosted, so no per-token price; report the hardware with the latency."}
+   },
+   "tokenModel": {
++    "systemone-local": {"questionTokens": {"product-text-state-preamble": null, "author-opus-state-preamble": null}, "stateMultiplier": null, "bytesPerToken": 3.5, "note": "Self-hosted; cost is zero. usage.input_tokens is what Gyra encoded: every question re-reads the state."},
+     "comment": "inputTokens = questionTokens[questionSet] + stateMultiplier * stateBytes / bytesPerToken. A null questionTokens entry is estimated from the serialized question bytes; a null stateMultiplier defaults to 1 (docs say state is ingested once) and the smoke run must confirm it from reported usage.",
+     "typesafe": {
+       "questionTokens": {
+@@ -307,6 +310,7 @@
+   "caps": {
+     "totalUsd": 1000,
+     "perProvider": {
++      "gyra-local": 1,
+       "typesafe": 400,
+       "gemini31": 400,
+       "gemini35": 400,
+@@ -337,6 +341,7 @@
+     }
+   },
+   "limits": {
++    "gyra-local": {"documentedRateLimit": "self-hosted; one request at a time per server process", "documentedInputLimit": "1024 tokens per question sequence (256 for the question); longer states are cut from the end", "source": "examples/gyra_server.py and the model config (rl_agent_config.json)"},
+     "comment": "Documented provider limits recorded in manifest.providerLimits.",
+     "typesafe": {
+       "documentedRateLimit": null,
+diff --git a/rounds/r4/records.ts b/rounds/r4/records.ts
+index c262345..a5d12da 100644
+--- a/rounds/r4/records.ts
++++ b/rounds/r4/records.ts
+@@ -1,7 +1,7 @@
+ // Shared contract between the run layer (runner.ts/run.ts) and the analysis layer (metrics.ts/report.ts).
+ import type {Check,Arm,Split,PayloadMode,QuestionSetId,SizeBucket,State} from './spec';
+ export type Phase='smoke'|'warmup'|'dev'|'holdout'|'concurrency_probe'|'repeat_probe';
+-export type ProviderId='typesafe'|'gemini31'|'gemini35'|'clef'|'clef-flash'|'openai-decisions'|'ms-decision-1'|'liquid-d1'|'pplx-decider'|'solar-decide'|'solar-decide-flash'|'nace-drex'|'clef-omni'|'mercury-decide'|'tev1-4b'|'subq-snap'|'jev-1-14'|'jev-1-14-long'|'pplx-decider-v12'|'pplx-decider-flash-v12'|'liquid-d1-ultra'|'span-02'|'classify-1'|'nace-drex-v2'|'celeris-1-decision'|'glide'|'mercury-decide-direct';
++export type ProviderId='typesafe'|'gemini31'|'gemini35'|'clef'|'clef-flash'|'openai-decisions'|'ms-decision-1'|'liquid-d1'|'pplx-decider'|'solar-decide'|'solar-decide-flash'|'nace-drex'|'clef-omni'|'mercury-decide'|'tev1-4b'|'subq-snap'|'jev-1-14'|'jev-1-14-long'|'pplx-decider-v12'|'pplx-decider-flash-v12'|'liquid-d1-ultra'|'span-02'|'classify-1'|'nace-drex-v2'|'celeris-1-decision'|'glide'|'mercury-decide-direct'|'gyra-local';
+ export type Usage={input:number; output:number; cached:number; thinking:number|null};
+ export type RateLimit={limitRequests:number|null; limitTokens:number|null; remainingRequests:number|null; remainingTokens:number|null};
+ export type Attempt={attempt:number; startedAt:string; latencyMs:number|null; headersMs:number|null; httpStatus:number|null; serverMs:number|null; rateLimit:RateLimit|null; requestId?:string; error?:string};  // serverMs/rateLimit/requestId from non-auth response headers (openai-processing-ms, x-ratelimit-*, x-request-id); null when absent
+diff --git a/rounds/r4/run.ts b/rounds/r4/run.ts
+index f38eb82..0f08607 100644
+--- a/rounds/r4/run.ts
++++ b/rounds/r4/run.ts
+@@ -69,6 +69,7 @@ for(const id of plan.providers){
+   else if(kind==='celeris')creds[id]={key:keys.celeris};
+   else if(kind==='fastino')creds[id]={key:keys.fastino};
+   else if(kind==='inception')creds[id]={key:keys.inception};
++  else if(kind==='systemone-local')creds[id]={key:process.env.GYRA_API_KEY?.trim()||'local'};   // loopback Gyra server; a key only if it was started with one
+   else if(kind==='cloudflare')creds[id]={key:cloudflareToken,account:cloudflareAccount};
+ }
+ const credentialPresence=Object.fromEntries(plan.providers.map(id=>[id,!!creds[id]?.key&&(pricing.providers[id].kind!=='cloudflare'||/^[a-f0-9]{32}$/i.test(cloudflareAccount))]));
+diff --git a/rounds/r4/runner.ts b/rounds/r4/runner.ts
+index f0aa007..26b9174 100644
+--- a/rounds/r4/runner.ts
++++ b/rounds/r4/runner.ts
+@@ -13,7 +13,7 @@ import {estimateRequest,type Job,type RunPlan,type Pricing,type Measured,type Ca
+ import type {Attempt,Phase,ProviderId,RunRecord} from './records';
+ 
+ export const gateMs=600;
+-export const timeouts:Record<ProviderId,number>={typesafe:20000,gemini31:60000,gemini35:60000,clef:30000,'clef-flash':30000,'openai-decisions':30000,'ms-decision-1':30000,'liquid-d1':60000,'pplx-decider':60000,'solar-decide':60000,'solar-decide-flash':60000,'nace-drex':60000,'clef-omni':60000,'mercury-decide':60000,'tev1-4b':60000,'subq-snap':60000,'jev-1-14':20000,'jev-1-14-long':60000,'pplx-decider-v12':60000,'pplx-decider-flash-v12':60000,'liquid-d1-ultra':60000,'span-02':60000,'classify-1':60000,'nace-drex-v2':60000,'celeris-1-decision':30000,'glide':60000,'mercury-decide-direct':60000};
++export const timeouts:Record<ProviderId,number>={typesafe:20000,gemini31:60000,gemini35:60000,clef:30000,'clef-flash':30000,'openai-decisions':30000,'ms-decision-1':30000,'liquid-d1':60000,'pplx-decider':60000,'solar-decide':60000,'solar-decide-flash':60000,'nace-drex':60000,'clef-omni':60000,'mercury-decide':60000,'tev1-4b':60000,'subq-snap':60000,'jev-1-14':20000,'jev-1-14-long':60000,'pplx-decider-v12':60000,'pplx-decider-flash-v12':60000,'liquid-d1-ultra':60000,'span-02':60000,'classify-1':60000,'nace-drex-v2':60000,'celeris-1-decision':30000,'glide':60000,'mercury-decide-direct':60000,'gyra-local':180000};
+ // Completion over speed: transport-class failures (rate limits, 5xx, timeouts) are retried up to 8 times with
+ // exponential backoff, honoring Retry-After / x-ratelimit-reset headers when present, and a 429 pauses that
+ // provider's stream. Model-output failures are terminal and never retried. Exhausted transport failures do not

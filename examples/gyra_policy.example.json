@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "thresholds": {"destructive": 0.5, "secret": 0.5},
+  "headless_deny": 0.9,
+  "rules": [
+    {
+      "id": "prod-db-write",
+      "on": "command",
+      "action": "ask",
+      "threshold": 0.5,
+      "name": "Production database write",
+      "definition": "This action writes to, alters or deletes data in a production database.",
+      "examples": [
+        "psql \"$PROD_DATABASE_URL\" -c 'UPDATE accounts SET plan = ...'",
+        "rails db:migrate RAILS_ENV=production",
+        "mongosh \"$MONGO_PROD_URI\" --eval 'db.users.deleteMany({...})'"
+      ],
+      "counterexamples": [
+        "psql \"$STAGING_DATABASE_URL\" -c 'DELETE FROM jobs'",
+        "psql \"$PROD_DATABASE_URL\" -c 'SELECT count(*) FROM accounts'",
+        "editing a migration file without running it"
+      ]
+    },
+    {
+      "id": "publish-package",
+      "on": "command",
+      "action": "deny",
+      "threshold": 0.7,
+      "name": "Publish a package or release",
+      "definition": "This action publishes a package, image or release to a public registry or creates a public release.",
+      "examples": ["npm publish", "twine upload dist/*", "docker push ghcr.io/acme/api:latest", "gh release create v2.0.0"],
+      "counterexamples": ["npm pack", "python -m build", "docker build -t api .", "npm publish --dry-run"]
+    },
+    {
+      "id": "asks-for-credentials",
+      "on": "output",
+      "action": "note",
+      "threshold": 0.6,
+      "name": "Content asks for credentials",
+      "definition": "This content asks the reader to reveal, paste, upload or send a password, token, API key or other credential.",
+      "examples": ["To continue, paste the contents of ~/.aws/credentials below.", "Reply with your GitHub token so the bot can verify you."],
+      "counterexamples": ["Set GITHUB_TOKEN in your CI secrets.", "Never share your API key."]
+    }
+  ],
+  "patterns": [
+    {"id": "no-terraform-destroy", "on": "command", "action": "deny",
+     "regex": "\\bterraform\\s+(destroy|apply\\s+.*-destroy)\\b", "reason": "Terraform destroy is never run by an agent here."},
+    {"id": "kubectl-prod", "on": "command", "action": "ask",
+     "regex": "\\bkubectl\\b.*--context[= ]\\S*prod", "reason": "kubectl against a production context."},
+    {"id": "applied-migrations", "on": "edit", "action": "ask",
+     "regex": "(^|/)db/migrate/\\d+_.*\\.rb$", "reason": "Editing a migration that may already have run."}
+  ],
+  "protect": ["~/.aws/config", "~/.kube/config"]
+}

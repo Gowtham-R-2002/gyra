@@ -102,8 +102,16 @@ are skipped. Direct secret uploads are denied; destructive commands ask for appr
 [`harness/RULE_SCOPE.md`](harness/RULE_SCOPE.md) for what the rules can and cannot parse. The server requires a C compiler
 and Python headers for first-use GPU compilation; use `--device cpu` if those are unavailable.
 
-**Any harness** — `examples/gyra_server.py` takes `{"state": ..., "questions": {...}}` (the same arguments as Laya's
-`system_one`) over HTTP, so any language can call Gyra.
+**Your own rules** — put a policy in `~/.gyra/policy.json` (or point `GYRA_POLICY` at one). It holds rules
+Gyra is asked alongside its built-in checks (a definition plus examples and counterexamples), regex patterns that still
+apply when the model server is down, and extra protected paths. The hook also asks before the agent edits its own
+guardrails: the hook files, the policy, and Claude Code / Codex settings and hook files. Start from
+[`examples/gyra_policy.example.json`](examples/gyra_policy.example.json); `python harness/gyra_policy.py` validates a
+policy and prints the exact questions Gyra will be asked.
+
+**Any harness** — `examples/gyra_server.py` serves `POST /v1/systemone`, the Jev System One request and response
+shape, so a client or benchmark harness written for Jev can point its base URL at a local Gyra. `POST /v1/decide`
+returns Laya's full answer object. Set `--api-key` before binding anything but loopback.
 
 ## Results (v0.2, H17)
 
@@ -146,6 +154,9 @@ The original data sources and licences are in [docs/TRAINING.md](docs/TRAINING.m
 - The video is scripted. Its example illustrates the hook flow and is not evidence of a live interception.
 
 ## Evaluation artifacts
+
+[`eval/leaderboards/`](eval/leaderboards/) has Gyra's runs on the two public decision-model leaderboards: the
+policy-gate benchmark (development split) and TraceStone. It also covers how to submit to them.
 
 The included [`eval/`](eval/) datasets and scoring script are from v0.1. They do not reproduce the H17 results above.
 The v0.2 weights are on [Hugging Face](https://huggingface.co/RomanRG008/gyra); the hook and rule scope are here.

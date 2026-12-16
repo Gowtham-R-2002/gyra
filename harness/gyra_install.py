@@ -7,6 +7,7 @@
 Claude Code: hooks in <repo>/.claude/settings.local.json (user scope: ~/.claude/settings.json).
 Codex: <repo>/.codex/hooks.json (same hook contract as Claude Code) and `[features] hooks = true` in .codex/config.toml.
 Existing hooks are kept; running it again replaces only Gyra's own entries.
+Your own rules go in ~/.gyra/policy.json (or $GYRA_POLICY): see gyra_policy.py.
 """
 import argparse
 import json
@@ -26,7 +27,9 @@ def command(env):
 
 def spec(harness):
     post = "Bash|Read|WebFetch|WebSearch|mcp__.*" if harness == "claude" else "Bash|mcp__.*"   # Codex reads files through Bash
-    return [("UserPromptSubmit", None, 5), ("PreToolUse", "Bash", 5), ("PostToolUse", post, 5)]
+    # Claude Code edits files with its own tools; the hook guards those edits against protected paths (no model call).
+    pre = "Bash|Write|Edit|MultiEdit|NotebookEdit" if harness == "claude" else "Bash"
+    return [("UserPromptSubmit", None, 5), ("PreToolUse", pre, 5), ("PostToolUse", post, 5)]
 
 
 def merge(hooks, harness, cmd, remove):

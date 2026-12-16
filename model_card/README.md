@@ -1,7 +1,10 @@
 ---
 license: apache-2.0
+library_name: laya
+pipeline_tag: text-classification
 base_model: convaiinnovations/laya
-tags: [decision-model, coding-agent, guardrail, modernbert]
+language: [en]
+tags: [decision-model, system-one, coding-agent, agent-security, guardrail, prompt-injection, claude-code, codex, modernbert]
 ---
 # Gyra v0.2
 
